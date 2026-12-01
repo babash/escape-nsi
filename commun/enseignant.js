@@ -18,6 +18,9 @@
     // Cet écran est-il relié aux postes ? Non : partie réglée sans réseau, ou lien en direct perdu ou jamais établi.
     // Non relié, il ne sait que ce que disent les reçus tapés et ses propres validations, et ne dit rien d'autre (R26).
     // Sans lien, un poste bascule seul, son faux TD fini ou def.bascule minutes après son entrée (le réglage ne l'atteint pas).
+    let coupeA = 0;            // quand cet écran a perdu le lien (0 : relié, ou partie sans réseau)
+    // P2 : un poste sans nouvelles de cet écran depuis 30 secondes passe en « sans réseau » ; avant, cet écran ne dit rien de leur affichage
+    const postesSansNouvelles = () => reglages.mode === 'sans' || (coupeA && Date.now() - coupeA > 30e3);
     const relie = () => !!reglages && reglages.mode !== 'sans' && connexion !== 'erreur' && connexion !== 'ferme';
     const basculeSeul = () => def.bascule;
     function sauver() { if (partie) E.memoire.ecrire(cle, { reglages, st: partie.st }, 6); }
@@ -79,7 +82,7 @@
         onMessage(m) {
           if (!m || typeof m !== 'object') return;
           // un message reçu prouve que le lien est revenu : cet écran est de nouveau relié
-          if (connexion === 'erreur' || connexion === 'ferme') connexion = 'connecte';
+          if (connexion === 'erreur' || connexion === 'ferme') { connexion = 'connecte'; coupeA = 0; }
           if (m.t === 'rendu' && E.renduValide(m, partie.G, n)) { partie.rendu(m.g, m.s, m.pour); changer(); }
           else if (m.t === 'bonjour') diffuser();
         },
@@ -92,7 +95,7 @@
           }
           postes = vus; changer();
         },
-        onEtat(e) { connexion = e; if (e === 'connecte') diffuser(); changer(); },
+        onEtat(e) { if ((e === 'erreur' || e === 'ferme') && !coupeA) coupeA = Date.now(); if (e === 'connecte') coupeA = 0; connexion = e; if (e === 'connecte') diffuser(); changer(); },
       }, reglages.mode);
       clearInterval(tic);
       tic = setInterval(() => { if (partie) { partie.recalculer(); diffuser(); sauver(); majChrono(); } }, 2000);
@@ -109,7 +112,7 @@
       c.textContent = (r < 0 ? '+' : '') + E.formatTemps(r);
       c.dataset.etat = st.fini ? 'fini' : r < 0 ? 'prolongation' : st.pauseDepuis ? 'pause' : 'marche';
       const lib = document.getElementById('ens-chrono-lib');
-      if (lib) lib.textContent = st.fini ? 'Partie finie : le chrono s’est arrêté.' : r < 0 ? 'Prolongation : rien n’explose, la classe finit.' : st.pauseDepuis ? 'En pause.' : !relie() ? 'Compte à rebours de la classe, sur cet écran seulement : sans lien, les postes ne l’affichent pas.' : st.b ? 'Compte à rebours de la classe (visible sur les postes).' : 'Faux départ en cours : le compte à rebours n’apparaît sur les postes qu’à la bascule.';
+      if (lib) lib.textContent = st.fini ? 'Partie finie : le chrono s’est arrêté.' : r < 0 ? 'Prolongation : rien n’explose, la classe finit.' : st.pauseDepuis ? 'En pause.' : !relie() ? (postesSansNouvelles() ? 'Compte à rebours de la classe, sur cet écran seulement : les postes sans nouvelles de cet écran ne l’affichent pas.' : 'Lien perdu : dans les 30 secondes, les postes sans nouvelles de cet écran passent en « sans réseau ».') : st.b ? 'Compte à rebours de la classe (visible sur les postes).' : 'Faux départ en cours : le compte à rebours n’apparaît sur les postes qu’à la bascule.';
     }
     function bouton(texte, fn, attrs) { return el('button', Object.assign({ type: 'button', class: 'ap-bt', onclick: () => { fn(); changer(true); } }, attrs || {}), texte); }
 
@@ -121,7 +124,7 @@
       const etatLien = reglages.mode === 'sans' ? 'Sans réseau entre les postes : tu valides les étapes à la main (reçus dictés par les groupes) et tu donnes les codes de passage.'
         : reglages.mode === 'demo' ? 'Mode démo : la partie passe entre les onglets de ce navigateur.'
         : connexion === 'connecte' ? 'En direct : les postes se relient à cet écran. Rien n’est enregistré en ligne.'
-        : connexion === 'connexion' ? 'Connexion au lien en direct…' : 'Pas de lien en direct (réseau ou service injoignable) : les postes continuent seuls, sans réseau. Tape les reçus que les groupes te dictent et donne les codes de passage.';
+        : connexion === 'connexion' ? 'Connexion au lien en direct…' : 'Pas de lien en direct (réseau ou service injoignable) : un poste sans nouvelles de cet écran depuis 30 secondes passe en « sans réseau ». Tape les reçus que les groupes te dictent et donne les codes de passage.';
 
       // le code, le lien, le QR code
       const qr = el('div', { class: 'ap-qr ex-qr' }); if (opt.qr) qr.innerHTML = opt.qr(url);
@@ -135,11 +138,11 @@
       if (!st.lance) cmd.append(bouton('Lancer la partie', () => partie.lancer(), { class: 'ap-bt ap-bt-principal ap-bt-grand' }),
         el('p', { class: 'ap-petit ex-lancer-note' }, relie() ? 'Lance quand les groupes ont commencé le faux TD : le chrono part tout de suite ; la bascule a lieu quand tous ont fini le TD (ou après ' + Math.round(st.bascule / 60e3) + ' min).'
           : 'Le chrono de cet écran part tout de suite. Sans lien, chaque poste bascule seul : à la fin de son faux TD, ou ' + basculeSeul() + ' min après l’entrée de son groupe.'));
-      else if (st.fini) cmd.append(el('p', { class: 'ap-petit ex-lancer-note' }, 'La partie est finie : le chrono est arrêté.'));
+      else if (st.fini) { /* « Partie finie : le chrono s'est arrêté. » est déjà sous le chrono */ }
       else if (!projete) {     // projeté : seulement « Quitter la projection »
         // sans réseau, cet écran n'atteint aucun poste : chaque poste bascule seul (R26)
         if (!st.b && relie()) cmd.append(bouton('Déclencher la bascule maintenant', () => partie.basculer()));
-        if (!relie()) cmd.append(el('p', { class: 'ap-petit ex-lancer-note' }, 'Cet écran n’atteint pas les postes : chaque poste bascule seul, à la fin de son faux TD, ou ' + basculeSeul() + ' min après l’entrée de son groupe.'));
+        if (!relie() && !st.b) cmd.append(el('p', { class: 'ap-petit ex-lancer-note' }, 'Cet écran n’atteint pas les postes : chaque poste bascule seul, à la fin de son faux TD, ou ' + basculeSeul() + ' min après l’entrée de son groupe.'));
         cmd.append(bouton('+ 1 min', () => partie.ajouter(60e3)), bouton('+ 5 min', () => partie.ajouter(300e3)), bouton('− 1 min', () => partie.ajouter(-60e3)));
         cmd.append(st.pauseDepuis ? bouton('Reprendre le chrono', () => partie.pause(false)) : bouton('Mettre en pause', () => partie.pause(true)));
       }
@@ -153,33 +156,43 @@
       const lignesClasse = def.etapes.map((et, s) => {
         const accord = (k, un, plusieurs) => k + ' groupe' + (k > 1 ? 's' : '') + ' sur ' + actifs.length + ' ' + (k > 1 ? plusieurs : un);
         if (s === 0) {
-          if (!relie()) return el('li', {}, el('b', {}, et.nom + ' : '), 'cet écran ne le voit pas (sans lien, chaque poste bascule seul).');
+          if (!relie()) return el('li', {}, el('b', {}, et.nom + ' : '), 'cet écran ne le voit pas.');
           const faits = actifs.filter(g => bit(st.m[g - 1], 0) || st.e[g - 1] > 0).length; return el('li', {}, el('b', {}, et.nom + ' : '), accord(faits, st.b ? 'l’a fini ou passé' : 'l’a fini', st.b ? 'l’ont fini ou passé' : 'l’ont fini') + (st.b ? ' · bascule faite' : ''));
         }
         if (et.type === 'classe') {
-          const rendus = actifs.filter(g => bit(st.m[g - 1], s) || st.e[g - 1] > s).length, mq = partie.manque(s);
-          const txt = bit(st.ouv, s) ? 'ouvert pour la classe' : rendus + ' morceau' + (rendus > 1 ? 'x' : '') + (relie() ? ' rendu' + (rendus > 1 ? 's' : '') : ' compté' + (rendus > 1 ? 's' : '') + ' (reçus et validations)') + ' sur ' + actifs.length + (mq.orphelins.length ? (projete ? ' · des morceaux sans groupe' : ' · morceaux sans groupe : ' + mq.orphelins.join(', ')) : '');
-          return el('li', {}, el('b', {}, etapeNom(s) + ' : '), txt, !projete && mq.groupes.length && rendus ? el('span', { class: 'ap-petit' }, (relie() ? ' (manquent : ' : ' (pas encore comptés : ') + mq.groupes.join(', ') + ')') : '');
+          const mq = partie.manque(s), orph = mq.orphelins.length ? (projete ? ' · des morceaux sans groupe' : ' · morceaux sans groupe : ' + mq.orphelins.join(', ')) : '';
+          if (relie()) {
+            const rendus = actifs.filter(g => bit(st.m[g - 1], s) || st.e[g - 1] > s).length;
+            const txt = bit(st.ouv, s) ? 'ouvert pour la classe' : rendus + ' morceau' + (rendus > 1 ? 'x' : '') + ' rendu' + (rendus > 1 ? 's' : '') + ' sur ' + actifs.length + orph;
+            return el('li', {}, el('b', {}, etapeNom(s) + ' : '), txt, !projete && mq.groupes.length && rendus ? el('span', { class: 'ap-petit' }, ' (manquent : ' + mq.groupes.join(', ') + ')') : '');
+          }
+          // P1 : non relié, l'écran ne dit que ce qu'il a compté (quelle qu'en soit l'origine) ; P3 : « ouvert » ne se dit pas
+          const comptes = actifs.filter(g => bit(st.m[g - 1], s)), plein = !st.cov[s].includes('0');
+          const porte = def.portes.find(p => p.ouvre && p.etape === s);
+          if (plein) return el('li', {}, el('b', {}, etapeNom(s) + ' : '), 'tous les morceaux sont comptés par cet écran' + (projete || !porte ? '.' : ' : donne le code « ' + porte.nom + ' ».'));
+          const pas = actifs.filter(g => !bit(st.m[g - 1], s));
+          return el('li', {}, el('b', {}, etapeNom(s) + ' : '), comptes.length + ' morceau' + (comptes.length > 1 ? 'x' : '') + ' compté' + (comptes.length > 1 ? 's' : '') + ' par cet écran sur ' + actifs.length + orph,
+            !projete && pas.length && comptes.length ? el('span', { class: 'ap-petit' }, ' (pas encore comptés : ' + pas.join(', ') + ')') : '');
         }
-        if (et.type === 'final') { const f = actifs.filter(g => bit(st.m[g - 1], s)).length; return el('li', {}, el('b', {}, etapeNom(s) + ' : '), st.fini ? 'désamorcé par toute la classe' : accord(f, 'a la clé', 'ont la clé') + (relie() ? '' : ' (reçus et validations)')); }
-        if (!relie()) return el('li', {}, el('b', {}, etapeNom(s) + ' : '), 'cet écran ne le voit pas (pas de reçu pour ce verrou).');
+        if (et.type === 'final') { const f = actifs.filter(g => bit(st.m[g - 1], s)).length; return el('li', {}, el('b', {}, etapeNom(s) + ' : '), st.fini ? 'désamorcé par toute la classe' : (relie() ? accord(f, 'a la clé', 'ont la clé') : accord(f, 'a la clé, comptée par cet écran', 'ont la clé, comptée par cet écran'))); }
+        if (!relie()) return el('li', {}, el('b', {}, etapeNom(s) + ' : '), 'cet écran ne le voit pas.');
         const passes = actifs.filter(g => st.e[g - 1] > s).length;
         return el('li', {}, el('b', {}, etapeNom(s) + ' : '), accord(passes, 'l’a ouvert', 'l’ont ouvert'));
       });
       // en projection : l'avancement de la classe seulement, sans aucun numéro de groupe (on ne se compare pas)
-      const attendent = def.etapes.map((et, s) => et.type === 'classe' && !bit(st.ouv, s) && actifs.some(g => bit(st.m[g - 1], s) || st.e[g - 1] > s) ? et : null).filter(Boolean);
+      const attendent = st.fini ? [] : def.etapes.map((et, s) => et.type === 'classe' && !bit(st.ouv, s) && (relie() || st.cov[s].includes('0')) && actifs.some(g => bit(st.m[g - 1], s) || (relie() && st.e[g - 1] > s)) ? et : null).filter(Boolean);
       const classe = el('section', { class: 'ap-carte' }, el('h2', { class: 'ap-sous' }, 'La classe'), el('ul', { class: 'ex-liste' }, ...lignesClasse),
         projete && attendent.length ? el('p', { class: 'ap-petit' }, attendent.map(et => 'Verrou ' + et.verrou).join(', ') + ' : attend' + (attendent.length > 1 ? 'ent' : '') + ' encore des morceaux. Les groupes qui ont fini peuvent aider les autres.') : '',
-        st.fini ? el('p', { class: 'ap-message' }, el('b', {}, 'Désamorcée. '), 'Toute la classe a trouvé la clé.' + (!relie() && !projete ? ' Sans lien, les postes ne le savent pas : donne aux groupes le code de passage « La fin ».' : '')) : '');
+        st.fini ? el('p', { class: 'ap-message' }, el('b', {}, 'Désamorcée. '), 'Toute la classe a trouvé la clé.' + (!relie() && !projete ? ' Cet écran ne peut pas le dire aux postes : donne aux groupes le code de passage « La fin ».' : '')) : '');
 
       // les groupes, par numéro (aucun classement, aucun temps)
       const lignes = [];
       for (let g = 1; g <= G; g++) {
         const retire = bit(st.x, g - 1), s = st.e[g - 1], et = def.etapes[s];
         const nb = [...postes.values()].filter(p => p.g === g).length;
-        const dernier = (() => { for (let k = n - 1; k >= 1; k--) if (bit(st.m[g - 1], k)) return k; return -1; })();
+        const dernier = (() => { for (let k = n - 1; k >= 1; k--) if (def.etapes[k].type !== 'poste' && bit(st.m[g - 1], k)) return k; return -1; })();
         const ou = !relie()
-          ? (dernier >= 1 ? 'dernier reçu ou validation : ' + etapeNom(dernier) + (def.etapes[dernier].type === 'final' ? ' · clé trouvée' : ' · morceau rendu') : 'cet écran ne le voit pas (aucun reçu)')
+          ? (dernier >= 1 ? (def.etapes[dernier].type === 'final' ? 'clé comptée par cet écran' : 'dernier morceau compté par cet écran : ' + etapeNom(dernier)) : 'cet écran ne le voit pas')
           : s === 0 ? (bit(st.m[g - 1], 0) ? 'faux départ fini' : 'faux départ') : etapeNom(s) + (et.type !== 'poste' && bit(st.m[g - 1], s) ? (et.type === 'final' ? ' · clé trouvée' : ' · morceau rendu') : ' · cherche');
         // le reçu ne sert que sans réseau (réglage, lien en panne, ou poste jamais relié)
         const avecRecu = !relie() || !nb;
@@ -195,7 +208,7 @@
           projete ? '' : el('td', {}, el('div', { class: 'ex-actions' },
             retire ? '' : el('button', { type: 'button', class: 'ap-bt ap-bt-mini', title: 'Pour un poste en panne : l’étape en cours de ce groupe est comptée comme faite.', onclick: () => {
               const ici = st.e[g - 1], quoi = ici === 0 ? 'le faux TD' : etapeNom(ici) + (def.etapes[ici].type === 'classe' ? ' (son morceau)' : '');
-              const avert = relie() ? '' : ' Sans lien, cela ne compte que sur cet écran (l’étape d’après tes reçus) : pour débloquer le poste, donne au groupe le code de passage de son verrou.';
+              const avert = relie() ? '' : ' Sans lien, cela ne compte que sur cet écran (l’étape d’après tes reçus) : pour débloquer le poste, donne au groupe le code de passage du verrou suivant.';
               if (R.confirm('Valider à la main ' + quoi + ' pour le groupe ' + g + ' ? Cela ne se défait pas.' + avert)) { partie.valider(g); changer(true); }
             } }, 'Valider l’étape à la main'),
             retire ? bouton('Remettre', () => partie.remettre(g), { class: 'ap-bt ap-bt-mini' }) : bouton('Retirer', () => { if (R.confirm('Retirer le groupe ' + g + ' ? Ses morceaux passeront aux groupes qui ont fini.')) partie.retirer(g); }, { class: 'ap-bt ap-bt-mini' }),

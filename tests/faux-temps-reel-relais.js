@@ -16,6 +16,7 @@
     }
     on(type, filtre, cb) { this.ecoutes[type].push({ filtre, cb }); return this; }
     subscribe(cb) {
+      this.cb = cb;
       // lien coupé (window.__relaisCoupe) : comme un vrai lien en panne, rien ne part et rien n'arrive
       if (window.__relaisCoupe) { setTimeout(() => cb('CHANNEL_ERROR'), 30); return this; }
       this.ouvert = true; canaux.push(this);
@@ -29,6 +30,9 @@
     unsubscribe() { if (this.ouvert) { this.ouvert = false; window.__relaisSortie(JSON.stringify({ k: 'unsub', canal: this.nom, cle: this.cle })); } return Promise.resolve('ok'); }
   }
   // ce que le « serveur » (le test) renvoie : une diffusion, ou l'état de présence complet du canal
+  // une coupure en cours de partie, puis le retour du lien (comme le vrai client : CHANNEL_ERROR, puis SUBSCRIBED)
+  window.__couper = function () { for (const c of canaux) if (c.ouvert) { c.ouvert = false; c.coupe = true; window.__relaisSortie(JSON.stringify({ k: 'unsub', canal: c.nom, cle: c.cle })); c.cb('CHANNEL_ERROR'); } };
+  window.__retablir = function () { for (const c of canaux) if (c.coupe) { c.coupe = false; c.ouvert = true; window.__relaisSortie(JSON.stringify({ k: 'sub', canal: c.nom, cle: c.cle })); c.cb('SUBSCRIBED'); } };
   window.__relaisEntree = function (m) {
     for (const c of canaux) {
       if (!c.ouvert || c.nom !== m.canal) continue;

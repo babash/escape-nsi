@@ -349,7 +349,7 @@ def sans_reponse_de_la_partie(page, table, quoi):
     cle = table['cle_finale']
     if str(cle) in re.findall(r'\d+', aide) or format(cle, 'b') in aide:
         fautes.append('clé finale')
-    ok(not fautes, f'{quoi} : aucun indice ne montre la réponse d\u2019un groupe de la partie (R25) {fautes or ""}')
+    ok(not fautes, f'{quoi} : aucun indice ne montre la réponse d\u2019un groupe de la partie (R25) {fautes or ""}' + (f'\n         texte : {aide!r}' if fautes else ''))
 
 
 # La console : rien d'utile. Les objets globaux qui ne sont pas ceux du navigateur (comparés à une page vide),
@@ -373,7 +373,7 @@ CONSOLE_JS = r"""(cibles) => {
   for (const c of cibles) if (stockage.toUpperCase().includes(c.toUpperCase())) trouves.push('localStorage contient ' + c);
   return { propres, trouves };
 }"""
-GLOBAUX_PERMIS = {'Escape0', 'ESCAPE_CONFIG', 'TempsReel', '__fauxTempsReel', '__relaisEntree', '__relaisSortie', 'qrcode'}
+GLOBAUX_PERMIS = {'Escape0', 'ESCAPE_CONFIG', 'TempsReel', '__fauxTempsReel', '__relaisEntree', '__relaisSortie', '__couper', '__retablir', 'qrcode'}
 
 
 def console_vide(page, cibles, quoi, stockage=True):
@@ -464,14 +464,100 @@ def scenario_E(pw, srv, args):
         pa.capture(postes[1], 'poste-attente')
         sans_phrase_interdite(ens, [cas, 'après bascule'], 'écran de l\u2019enseignant·e, postes à la fresque, aucun reçu', '#ens', autres)
         te = ens.inner_text('#ens')
-        ok('Verrou 1 · La couleur : cet écran ne le voit pas' in te and 'cet écran ne le voit pas (aucun reçu)' in te, f'{cas} : l\u2019écran dit ce qu\u2019il ne voit pas (verrous 1 et 2, où en est chaque groupe)')
+        ok('Verrou 1 · La couleur : cet écran ne le voit pas.' in te and 'Où il en est' in te and te.count('cet écran ne le voit pas') >= 5, f'{cas} : l\u2019écran dit ce qu\u2019il ne voit pas (verrous 1 et 2, où en est chaque groupe)')
         recu = postes[1].inner_text('.ex-recu').split(':')[-1].strip()
         ens.locator('.ex-champ-recu').nth(0).fill(recu); ens.locator('.ex-recu-form button').nth(0).click(); pa.pause(ens, 300)
         te = ens.inner_text('#ens')
-        ok('1 morceau compté (reçus et validations) sur 2' in te and 'dernier reçu ou validation : Verrou 3 · La fresque · morceau rendu' in te, f'{cas} : l\u2019écran compte d\u2019après le reçu, et le dit')
+        ok('1 morceau compté par cet écran sur 2' in te and 'dernier morceau compté par cet écran : Verrou 3 · La fresque' in te, f'{cas} : l\u2019écran dit ce qu\u2019il a compté (P1)')
         sans_phrase_interdite(ens, [cas], 'écran de l\u2019enseignant·e après un reçu', '#ens', autres)
         pa.capture(ens, 'enseignant')
         pa.fermer()
+
+
+def scenario_R(pw, srv, args):
+    """Une partie commencée en direct, puis coupée : pour tous (R1), pour l'écran de l'enseignant·e seul (R2, avant et
+    après les 30 secondes), pour un seul poste (R3) ; le lien revient chaque fois. Phrase par phrase, d'après l'inventaire."""
+    print('Scénario R : coupures du lien en cours de partie (R1, R2, R3) et lien retrouvé', flush=True)
+    pa = Partie(pw, srv, args, 'R')
+    ens = pa.contexte('ens', largeur=1280, hauteur=1000)
+    ens.goto(BASE + 'binaire/enseignant.html')
+    ens.select_option('#r-groupes', '2')
+    ens.click('.ex-preparer button[type=submit]')
+    pa.attendre(ens, "!!document.querySelector('.ap-code-seance')")
+    code = ens.inner_text('.ap-code-seance').strip()
+    lettres, G = code.split('-')[0], 2
+    table = CALC.tableau(lettres, G)
+    postes = {}
+    for g in (1, 2):
+        p = pa.contexte(f'p{g}')
+        p.goto(BASE + f'binaire/?s={code}&g={g}')
+        pa.attendre(p, "!!document.getElementById('q1')")
+        postes[g] = p
+    ens.click('text=Lancer la partie')
+    for g in (1, 2):
+        jouer_td(pa, postes[g], valeurs(lettres, G, g))
+    for g in (1, 2):
+        ouvrir_dossier(pa, postes[g])
+        v = valeurs(lettres, G, g)
+        jouer_couleur(pa, postes[g], v); jouer_mains(pa, postes[g], v)
+    jouer_fresque(pa, postes[1], sorted(morceaux_de(table, 1)['fresque'].items()))
+    pa.attendre(postes[1], "document.getElementById('ex-scene').innerText.includes('a compté ton morceau')", quoi='en direct : morceau compté')
+    sans_phrase_interdite(ens, ['direct'], 'R0, écran relié', '#ens')
+
+    def couper(*noms):
+        for n in noms:
+            pa.serveur.pages[n].evaluate('window.__couper()')
+        pa.pause(ens, 800)
+
+    def retablir(*noms):
+        for n in noms:
+            pa.serveur.pages[n].evaluate('window.__retablir()')
+        pa.pause(ens, 3500)
+
+    # R1 : coupure pour tous, le morceau du groupe 1 déjà compté en direct
+    couper('ens', 'p1', 'p2')
+    t = postes[1].inner_text('#ex-scene')
+    ok('compté ton morceau avant la coupure' in t and 'Ton reçu' not in t, 'R1 : le poste dit que son morceau a été compté avant la coupure (F2), sans reçu à dicter')
+    sans_phrase_interdite(postes[1], ['coupure'], 'R1, poste 1 coupé')
+    te = ens.inner_text('#ens')
+    ok('dans les 30 secondes' in te, 'R1 : l\u2019écran coupé dit ce qui arrive aux postes dans les 30 secondes (F4)')
+    ok('dernier morceau compté par cet écran : Verrou 3 · La fresque' in te and 'Verrou 1 · La couleur : cet écran ne le voit pas.' in te, 'R1 : l\u2019écran dit ce qu\u2019il a compté, sans dire d\u2019où (P1, F1)')
+    sans_phrase_interdite(ens, ['coupure', 'écran coupé, moins de 30 s'], 'R1, écran coupé', '#ens')
+    jouer_fresque(pa, postes[2], sorted(morceaux_de(table, 2)['fresque'].items()))
+    recu = postes[2].inner_text('.ex-recu').split(':')[-1].strip()
+    ens.locator('.ex-champ-recu').nth(1).fill(recu); ens.locator('.ex-recu-form button').nth(1).click(); pa.pause(ens, 400)
+    te = ens.inner_text('#ens')
+    ok('tous les morceaux sont comptés par cet écran : donne le code « Verrou 3 : la fresque assemblée »' in te and 'ouvert pour la classe' not in te, 'R1 : tous les morceaux comptés, l\u2019écran ne dit pas « ouvert » (P3, F6)')
+    pa.capture(ens, 'R1-enseignant-coupe')
+    pa.capture(postes[1], 'R1-poste-coupe', plein=False)
+    retablir('ens', 'p1', 'p2')
+    pa.attendre(postes[1], "document.getElementById('ex-scene').innerText.includes('La fresque est complète')", quoi='lien retrouvé : la fresque s\u2019ouvre sur les postes')
+    sans_phrase_interdite(ens, ['lien retrouvé'], 'R1, lien retrouvé, écran', '#ens')
+    sans_phrase_interdite(postes[1], ['lien retrouvé'], 'R1, lien retrouvé, poste 1')
+    for g in (1, 2):
+        suivant(pa, postes[g])
+    # R2 : seul l'écran de l'enseignant·e perd le lien
+    couper('ens')
+    sans_phrase_interdite(ens, ['écran coupé, moins de 30 s'], 'R2, écran seul coupé, moins de 30 s', '#ens')
+    sans_phrase_interdite(postes[1], ['direct'], 'R2, poste encore relié, moins de 30 s')
+    pa.pause(ens, 31500)
+    ok('Temps : écran de l\u2019enseignant·e' in postes[1].inner_text('#ex-chrono') and 'sans réseau' in postes[1].inner_text('#ex-mode').lower(), 'R2 : sans nouvelles de l\u2019écran depuis 30 s, le poste passe en « sans réseau » (P2)')
+    sans_phrase_interdite(postes[1], ['coupure'], 'R2, poste sans nouvelles depuis 30 s')
+    ok('les postes sans nouvelles de cet écran ne l\u2019affichent pas' in ens.inner_text('#ens'), 'R2 : après 30 s, l\u2019écran le dit (F4)')
+    sans_phrase_interdite(ens, ['coupure'], 'R2, écran seul coupé, plus de 30 s', '#ens')
+    pa.capture(postes[1], 'R2-poste-sans-nouvelles', plein=False)
+    retablir('ens')
+    pa.attendre(postes[1], "document.getElementById('ex-mode').textContent.includes('En direct')", quoi='R2 : l\u2019état revient, le poste repasse en direct')
+    sans_phrase_interdite(postes[1], ['lien retrouvé'], 'R2, lien retrouvé, poste 1')
+    # R3 : un seul poste perd le lien
+    couper('p2')
+    sans_phrase_interdite(postes[2], ['coupure'], 'R3, poste 2 coupé')
+    sans_phrase_interdite(postes[1], ['direct'], 'R3, poste 1 relié')
+    sans_phrase_interdite(ens, ['direct'], 'R3, écran relié', '#ens')
+    retablir('p2')
+    pa.attendre(postes[2], "document.getElementById('ex-mode').textContent.includes('En direct')", quoi='R3 : le poste 2 repasse en direct')
+    sans_phrase_interdite(postes[2], ['lien retrouvé'], 'R3, lien retrouvé, poste 2')
+    pa.fermer()
 
 
 # ── Scénario J : le générateur de la page est le jumeau de calculer.py ; la règle R25 ───────────────
@@ -786,7 +872,8 @@ def scenario_A(pw, srv, args):
         envois += postes[g].evaluate('window.__fauxTempsReel.envois')
     ok(all(m.get('t') in ('rendu', 'bonjour') for m in envois), 'les postes n\u2019envoient que « rendu » et « bonjour »')
     tout = json.dumps([m for _, m in pa.serveur.diffusions])
-    ok(lat not in tout and v1['couleur']['reponse'] not in tout and format(cle, 'b') not in tout, 'aucune réponse ne passe sur le canal')
+    # la clé binaire peut se lire par hasard dans les suites de bits de l'état (cov, m) : on la cherche comme valeur entière
+    ok(lat not in tout and v1['couleur']['reponse'] not in tout and f'"{format(cle, "b")}"' not in tout and f':{cle},' not in tout, 'aucune réponse ne passe sur le canal')
     ok(not any(c in tout for c in codes_direct.values()) and '"pc"' in tout, 'les codes de passage ne passent pas sur le canal : seulement leurs empreintes')
     cli = p1.evaluate('window.__fauxTempsReel.clients')
     ok(cli and cli[0]['apikey'].startswith('sb_publishable_'), 'la clé envoyée est la clé « publishable »')
@@ -855,7 +942,7 @@ def scenario_B(pw, srv, args):
     # R26 : le morceau du groupe 8 validé à la main
     ens.once('dialog', lambda d: d.accept())
     ens.locator('.ex-table-groupes tbody tr').nth(7).locator('text=Valider l\u2019étape à la main').click()
-    pa.attendre(postes[8], "document.getElementById('ex-scene').innerText.includes('a compté le morceau de ton groupe')", quoi='R26 : morceau validé à la main, dit')
+    pa.attendre(postes[8], "document.getElementById('ex-scene').innerText.includes('compté par l\u2019écran de ton enseignant')", quoi='R26 : morceau validé à la main, dit')  # le message du verrou le dit (plus de note en double)
     t8 = texte(postes[8])
     ok('Ton morceau est juste' not in t8 and 'compté par l\u2019écran de ton enseignant' in t8 and 'montre comment tu as fait' not in t8, 'fresque validée à la main : ni « juste » ni « montre comment tu as fait », mais « compté par l\u2019écran » (R26)')
     pa.attendre(postes[5], "document.getElementById('ex-classe').innerText.includes('A déjà rendu son morceau : le groupe 8')", quoi='B3 : les autres lisent « a rendu son morceau »')
@@ -1008,7 +1095,7 @@ def scenario_C(pw, srv, args):
     ens.locator('.ex-champ-recu').nth(0).fill(recu)
     ens.locator('.ex-recu-form button').nth(0).click()
     pa.pause(ens, 200)
-    ok('morceau rendu' in ens.locator('.ex-table-groupes tbody tr').nth(0).inner_text(), 'sans réseau : le reçu dicté valide le morceau')
+    ok('dernier morceau compté par cet écran : Verrou 3' in ens.locator('.ex-table-groupes tbody tr').nth(0).inner_text(), 'sans réseau : le reçu dicté valide le morceau')
     porte = codes['Verrou 3 : la fresque assemblée']
     for g in (1, 2):
         postes[g].fill('#ex-passage', porte.lower()); postes[g].click('.ex-passage button')
@@ -1027,7 +1114,7 @@ def scenario_C(pw, srv, args):
     recu6 = postes[2].inner_text('.ex-recu').split(':')[-1].strip()
     ens.locator('.ex-champ-recu').nth(1).fill(recu6); ens.locator('.ex-recu-form button').nth(1).click()
     pa.pause(ens, 200)
-    ok('clé trouvée' in ens.locator('.ex-table-groupes tbody tr').nth(1).inner_text(), 'sans réseau : le reçu de la clé est compté')
+    ok('clé comptée par cet écran' in ens.locator('.ex-table-groupes tbody tr').nth(1).inner_text(), 'sans réseau : le reçu de la clé est compté')
     postes[2].fill('#ex-passage', codes['La fin, quand toute la classe a la clé (sans réseau)']); postes[2].click('.ex-passage button')
     pa.attendre(postes[2], "document.getElementById('ex-scene').innerText.includes('Désamorcée')", quoi='code « La fin » → finale sans réseau')
     pa.capture(postes[2], 'finale-768')
@@ -1047,7 +1134,7 @@ def main():
     time.sleep(0.8)
     try:
         with sync_playwright() as pw:
-            for nom, f in (('J', scenario_J), ('A', scenario_A), ('B', scenario_B), ('C', scenario_C), ('E', scenario_E)):
+            for nom, f in (('J', scenario_J), ('A', scenario_A), ('B', scenario_B), ('C', scenario_C), ('E', scenario_E), ('R', scenario_R)):
                 if args.seul and args.seul != nom:
                     continue
                 f(pw, srv, args)

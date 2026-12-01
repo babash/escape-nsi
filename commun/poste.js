@@ -61,7 +61,11 @@
     P.dernier = () => E.memoire.lire(def.id + ':dernier');
 
     // Le mode réellement en jeu : « direct » seulement si le lien tient ; sinon, on joue sans réseau.
-    P.sansReseau = () => P.mode === 'sans' || P.connexion === 'erreur' || P.connexion === 'ferme';
+    // P2 : un poste sans nouvelles de l'écran de l'enseignant·e depuis 30 secondes (il diffuse l'état toutes les
+    // 2 secondes) joue aussi « sans réseau », que le lien du poste tienne ou non ; un état reçu le remet en direct.
+    E.SILENCE = 30e3;
+    P.silence = () => P.mode !== 'sans' && !!P.recuA && Date.now() - P.recuA > E.SILENCE;
+    P.sansReseau = () => P.mode === 'sans' || P.connexion === 'erreur' || P.connexion === 'ferme' || P.silence();
     P.enDirect = () => !P.sansReseau() && P.connexion === 'connecte';
 
     function recevoir(m) {

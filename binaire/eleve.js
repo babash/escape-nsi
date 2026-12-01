@@ -109,7 +109,7 @@
     ];
     const zone = $('td-questions'); zone.replaceChildren();
     for (const d of q) zone.append(questionTD(d));
-    zone.append(el('div', { id: 'td-fin', class: 'td-memo-fin', hidden: true }, el('p', {}, el('b', {}, 'Feuille terminée. '), P.sansReseau() ? 'Garde la page ouverte : la suite arrive.' : 'Garde la page ouverte : ton enseignant·e lance la suite.')));
+    zone.append(el('div', { id: 'td-fin', class: 'td-memo-fin', hidden: true }, el('p', {}, el('b', {}, 'Feuille terminée. '), 'Garde la page ouverte : la suite arrive.')));
     zone.hidden = false;
     majTD();
   }
@@ -190,6 +190,8 @@
         bouton);
       bouton.addEventListener('click', () => { J_().basculeVue = 1; action = true; if (L().etape < 1) P.avancer(1); else P.sauver(); afficher(); });
       document.body.append(el('div', { class: 'ex-voile ap', id: 'ex-voile' }, carte));
+      // F5 : sous la carte, la feuille ne se lit plus (ni à l'œil, ni au lecteur d'écran)
+      const feuille = $('td-page'); if (feuille) { feuille.inert = true; feuille.setAttribute('aria-hidden', 'true'); feuille.style.visibility = 'hidden'; }
       if (calme) { texte.append(...lignes.map(l => el('p', { html: l }))); bouton.focus(); return; }
       let i = 0;
       const suivante = () => {
@@ -292,7 +294,6 @@
     if (L().etape < 1) { action = true; P.avancer(1); return; }
     cadreJeu();
     majBarre(); majCote();
-    if (quoi === 'tic') return;
     const ph = phase(), s = L().etape;
     // en attente, la scène suit aussi les groupes qui cherchent et les morceaux sans groupe
     const suivi = ph === 'attente' || ph === 'reussi' ? JSON.stringify([P.enDirect() && P.orphelins(s), P.enDirect() && P.cherchent(s), P.sansReseau(), P.compte(s)]) : '';
@@ -387,7 +388,7 @@
     if (exterieur && exterieur.a) {
       const v = []; for (let k = exterieur.de; k < exterieur.a; k++) v.push(k);
       note = 'L’écran de ton enseignant·e compte ' + (v.length > 1 ? 'les verrous ' + v.slice(0, -1).join(', ') + ' et ' + v[v.length - 1] + ' comme ouverts' : 'le verrou ' + v[0] + ' comme ouvert') + ' pour ton groupe (validé' + (v.length > 1 ? 's' : '') + ' à la main, ou ouvert' + (v.length > 1 ? 's' : '') + ' sur un autre ordinateur). Voici le verrou ' + exterieur.a + '.';
-    } else if (exterieur && exterieur.morceau) note = DEF.etapes[exterieur.morceau].type === 'final' ? 'L’écran de ton enseignant·e compte le boîtier comme réussi pour ton groupe (validé à la main, ou clé entrée sur un autre ordinateur).' : 'L’écran de ton enseignant·e a compté le morceau de ton groupe pour ce verrou (validé à la main, ou rendu sur un autre ordinateur).';
+    }     // un morceau ou un boîtier compté par l'écran : le message du verrou le dit déjà (pas de note en double)
     z.replaceChildren(tete, note ? el('p', { class: 'ap-message', role: 'status' }, note) : '', corps);
     if (aideOrph && (et.type !== 'classe' || ph !== 'attente')) aideOrph = null;
     if (aideOrph) { morceau(corps, s, aideOrph.g); }
@@ -514,7 +515,7 @@
         if (Number.isNaN(n)) return 'Écris un nombre en décimal.';
         const d = diag(n, J.causesMain(x), 'Vérifie quel doigt compte pour 1, puis le poids de chaque doigt (les photos légendées le disent), et écris le nombre en décimal.');
         if (d) return d;
-        if (n > 31) return 'Une main, c’est 5 doigts : 5 bits. Le plus grand nombre possible est 31.';
+        if (n > 31) return 'Une main, c’est 5 doigts : 5 bits. Avec 5 bits, on écrit les nombres de 0 à 2 × 2 × 2 × 2 × 2 − 1, pas plus.';
         return null;
       },
       reussi() { (J_().ok = J_().ok || {})[2] = 1; P.sauver(); afficher(); },
@@ -689,7 +690,7 @@
       z.append(msg('Le morceau de ton groupe est compté par l’écran de ton enseignant·e (validé à la main, ou rendu sur un autre ordinateur). Le verrou ne s’ouvre que quand toute la classe a rendu le sien.'));
     } else {
       z.append(msg('Ton morceau est juste. Le verrou ne s’ouvre que quand toute la classe a rendu le sien.'));
-      z.append(el('p', { class: 'ap-message', role: 'status' }, P.sansReseau() ? 'Sans réseau : ton morceau n’est compté qu’une fois ton reçu tapé par ton enseignant·e.'
+      z.append(el('p', { class: 'ap-message', role: 'status' }, P.sansReseau() ? (compte ? 'L’écran de ton enseignant·e a compté ton morceau avant la coupure.' : 'Sans réseau : ton morceau n’est compté qu’une fois ton reçu tapé par ton enseignant·e.')
         : compte ? 'L’écran de ton enseignant·e a compté ton morceau.' : 'Ton morceau part vers l’écran de ton enseignant·e… (il n’est pas encore compté).'));
     }
     const orph = P.enDirect() ? P.orphelins(s) : [];
@@ -699,7 +700,7 @@
     }
     const cherchent = P.enDirect() ? P.cherchent(s) : null;
     if (cherchent && cherchent.length) z.append(el('p', { class: 'ex-gros' }, 'N’ont pas encore rendu leur morceau : ' + liste(cherchent, 'le groupe', 'les groupes') + '.'), el('p', {}, ici ? 'Va les aider : sans donner la réponse, montre comment tu as fait.' : 'Tu peux aller les aider.'));
-    if (P.sansReseau() && ici) recuSansReseau(z, s, 'Quand tous les groupes auront rendu, il ou elle donnera le code de passage qui ouvre la suite.');
+    if (P.sansReseau() && ici && !compte) recuSansReseau(z, s, 'Quand tous les groupes auront rendu, il ou elle donnera le code de passage qui ouvre la suite.');
   }
   // sans réseau seulement : le reçu à dicter (en direct, l'écran de l'enseignant·e compte seul)
   function recuSansReseau(z, s, suite) {
@@ -823,7 +824,11 @@
       return;
     }
     z.append(msg('<b>Ta clé est la bonne.</b> Le boîtier attend celle des autres groupes : il faut toute la classe.'));
-    if (P.sansReseau()) { recuSansReseau(z, 6, 'Quand tous les groupes ont la clé, la partie est finie : ton enseignant·e le voit sur son écran.'); return; }
+    if (P.sansReseau()) {
+      if (P.compte(6)) z.append(el('p', { class: 'ap-message', role: 'status' }, 'L’écran de ton enseignant·e a compté ta clé avant la coupure.'));
+      else recuSansReseau(z, 6, 'Quand tous les groupes ont la clé, la partie est finie : ton enseignant·e le voit sur son écran.');
+      return;
+    }
     const ch = P.cherchent(6) || [];
     if (ch.length) z.append(el('p', { class: 'ex-gros' }, 'Doivent encore entrer la clé : ' + liste(ch, 'le groupe', 'les groupes') + '.'), el('p', {}, 'Va les aider : la clé est la même pour tout le monde, mais chaque groupe doit la trouver ou la comprendre.'));
   }
