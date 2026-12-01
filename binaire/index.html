@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bits, octets et préfixes : TD en ligne</title>
+  <meta name="description" content="TD en ligne : bits, octets et préfixes (1re NSI, Représentation des données).">
+  <script>try { var t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { }</script>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <script>function Escape0(l) { if (!l.dataset.fait) { l.dataset.fait = '1'; l.href = l.dataset.repli; } }</script>
+  <!-- Les feuilles du site (une seule source), avec une copie locale si le site ne répond pas -->
+  <link rel="stylesheet" href="https://babash.github.io/Babash-NSI-SNT/assets/signal-commun.css" data-repli="../commun/site/signal-commun.css" onerror="Escape0(this)">
+  <link rel="stylesheet" href="https://babash.github.io/Babash-NSI-SNT/assets/applis.css" data-repli="../commun/site/applis.css" onerror="Escape0(this)">
+  <link rel="stylesheet" href="../commun/site/td-minimal.css">
+  <link rel="stylesheet" href="../commun/escape.css">
+  <link rel="stylesheet" href="jeu.css">
+  <script src="../commun/config.js"></script>
+  <script src="../commun/vendor/temps-reel.js" defer></script>
+  <script src="../commun/socle.js" defer></script>
+  <script src="../commun/poste.js" defer></script>
+  <script src="donnees.js" defer></script>
+  <script src="jeu.js" defer></script>
+  <script src="dessins.js" defer></script>
+  <script src="eleve.js" defer></script>
+</head>
+<body class="td-page">
+<div id="td-page">
+<main class="td td-pret" id="contenu">
+
+  <header class="td-entete">
+    <div class="td-bandeau" data-bandeau="2">
+      <div class="td-bandeau-decor" aria-hidden="true"></div>
+      <div class="td-bandeau-texte">
+        <p class="td-sur-titre"><span class="td-puce">TD</span> <span class="td-niveau">1re NSI</span> <span aria-hidden="true">·</span> <span class="td-chapitre">Représentation des données</span></p>
+        <h1>Bits, octets et préfixes</h1>
+        <p class="td-accroche">Tailles de fichiers et débits</p>
+      </div>
+    </div>
+    <div class="td-objectifs">
+      <p class="td-objectif"><b>Objectif :</b> passer d'une unité à l'autre (bits, octets, kilo, méga, giga, téra) pour une taille ou un débit.</p>
+      <p><b>Je sais :</b></p>
+      <ul class="td-criteres">
+        <li>convertir des octets en bits, et l'inverse ;</li>
+        <li>passer d'un préfixe à l'autre (kilo, méga, giga, téra) ;</li>
+        <li>calculer une durée de téléchargement à partir d'un débit.</li>
+      </ul>
+      <p class="td-duree">10 minutes · 3 questions · en groupe</p>
+    </div>
+    <noscript><p><b>JavaScript est désactivé :</b> la feuille ne peut pas se corriger.</p></noscript>
+  </header>
+
+  <div class="td-barre" role="region" aria-label="Avancement"><div class="td-barre-jauge"><p class="td-jauge-texte" id="td-jauge-texte">Avancement : 0 sur 3</p><div class="td-jauge" id="td-jauge" role="progressbar" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" aria-label="Avancement de la feuille"><span class="td-jauge-plein" id="td-jauge-plein" style="width: 0%;"></span></div></div></div>
+  <div class="td-barre-outils"><button type="button" class="td-bouton td-petit td-theme" id="td-theme" aria-pressed="false">Affichage obscur</button></div>
+  <p class="td-groupe" id="td-groupe" hidden></p>
+
+  <h2 class="td-partie">Les unités de la mémoire et du réseau</h2>
+  <div id="td-entree" hidden></div>
+  <div id="td-questions" hidden></div>
+
+  <footer class="td-pied">
+    <p>Babash - NSI Tani Malandi · Texte sous licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a>, code MIT · <span class="td-ia">conçu avec l'aide de l'IA</span> · <a href="https://github.com/babash/escape-nsi" class="td-lien-source">Code source sur GitHub</a></p>
+    <span class="td-margouillat" style="--x:63%;--r:-4deg;--s:-1"></span>
+  </footer>
+</main>
+</div>
+</body>
+</html>

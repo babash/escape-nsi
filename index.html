@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr" data-appli="escape-nsi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Escape NSI</title>
+  <meta name="description" content="Escape games de NSI à jouer en classe entière : chaque groupe a ses énigmes, et certains verrous demandent les morceaux de toute la classe.">
+  <script>try { var t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { }</script>
+  <script>function Escape0(l) { if (!l.dataset.fait) { l.dataset.fait = '1'; l.href = l.dataset.repli; } }</script>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://babash.github.io/Babash-NSI-SNT/assets/signal-commun.css" data-repli="commun/site/signal-commun.css" onerror="Escape0(this)">
+  <link rel="stylesheet" href="https://babash.github.io/Babash-NSI-SNT/assets/applis.css" data-repli="commun/site/applis.css" onerror="Escape0(this)">
+  <link rel="stylesheet" href="commun/escape.css">
+  <link rel="stylesheet" href="binaire/jeu.css">
+</head>
+<body class="ap">
+<header class="ap-barre">
+  <a class="ap-logo" href="./">Escape <b>NSI</b></a>
+  <span class="ap-lieu">Escape games en classe entière</span>
+</header>
+<div class="ap-touche" aria-hidden="true"></div>
+<main class="ap-page ap-pile" id="contenu">
+  <h1 class="ap-titre ap-titre-neon">Escape NSI</h1>
+  <p class="ex-intro">Des escape games à jouer en classe, sur les ordinateurs de la salle. Chaque groupe a ses propres énigmes ; certains verrous ne s'ouvrent qu'avec les morceaux de toute la classe. Sans compte : rien n'est enregistré en ligne.</p>
+  <section class="ap-carte ex-carte-jeu">
+    <p class="ap-puce">1re NSI · Représentation des données</p>
+    <h2 class="ap-titre">Le Margouillat a parlé</h2>
+    <p>Une séance de 55 minutes. La page commence comme un TD ordinaire sur les unités, puis se dérègle : un informateur anonyme envoie à la classe un dossier chiffré à six verrous. Couleur hexadécimale lue dans l'inspecteur, binaire sur les doigts, image en hexadécimal, ASCII et UTF-8, complément à deux, addition binaire.</p>
+    <p class="ap-petit">Pour l'enseignant·e : prépare la partie sur ton écran, puis donne aux groupes le lien et le code. Les élèves ne doivent pas voir cette page avant de jouer.</p>
+    <div class="ex-ligne">
+      <a class="ap-bt ap-bt-principal" href="binaire/enseignant.html">Préparer une partie</a>
+      <a class="ap-bt" href="binaire/enseignant.html?demo">Essayer seul·e (démo dans plusieurs onglets)</a>
+      <a class="ap-discret" href="https://github.com/babash/escape-nsi/blob/main/binaire/LISEZMOI.md">Le mode d'emploi</a>
+    </div>
+  </section>
+</main>
+<footer class="ex-pied">
+  <p>Babash - NSI Tani Malandi · contenus sous licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a>, code sous licence MIT · conçu avec l'aide de l'IA · <a href="https://github.com/babash/escape-nsi">Code source sur GitHub</a> · <a href="https://babash.github.io/Babash-NSI-SNT/">Ressources NSI et SNT</a></p>
+</footer>
+</body>
+</html>

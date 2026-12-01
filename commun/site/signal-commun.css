@@ -1,0 +1,139 @@
+/* ─────────────────────────────────────────────
+   Ressources NSI et SNT : socle commun « Signal pirate » (T126)
+
+   Une seule source pour la palette et les polices du site, des TD et des
+   applications : polices hébergées (assets/fonts/, licences dans
+   fonts/LISEZMOI.md), variables --td-* en clair et en obscur (réglage de
+   l'appareil, ou choix Auto / Clair / Obscur : attribut data-theme).
+   assets/td-en-ligne.css la charge par  @import url("signal-commun.css");
+   (plus aucune copie de la palette ailleurs). Toute page qui en dépend la
+   charge AVANT sa propre feuille : le site (assets/style.css), l'admin,
+   l'espace élève et enseignant·e, la charte des avatars, et les applications
+   de jeu, qui chargent ensuite assets/applis.css (T133b ; mode d'emploi :
+   charte/applis.md). Le Calendrier garde sa feuille propre.
+   Contrastes vérifiés : planche des TD (T123) et site (T126b).
+   ───────────────────────────────────────────── */
+
+/* ── Polices (SIL OFL 1.1 ; « TD Symboles » : sous-ensemble de DejaVu Sans) ── */
+@font-face { font-family: "Atkinson Hyperlegible"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Atkinson Hyperlegible"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/atkinson-hyperlegible-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-024F, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Atkinson Hyperlegible"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Atkinson Hyperlegible"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/atkinson-hyperlegible-latin-ext-700-normal.woff2") format("woff2"); unicode-range: U+0100-024F, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Atkinson Hyperlegible"; font-style: italic; font-weight: 400; font-display: swap; src: url("fonts/atkinson-hyperlegible-latin-400-italic.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Atkinson Hyperlegible"; font-style: italic; font-weight: 400; font-display: swap; src: url("fonts/atkinson-hyperlegible-latin-ext-400-italic.woff2") format("woff2"); unicode-range: U+0100-024F, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/jetbrains-mono-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-024F, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/jetbrains-mono-latin-ext-700-normal.woff2") format("woff2"); unicode-range: U+0100-024F, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "JetBrains Mono"; font-style: italic; font-weight: 400; font-display: swap; src: url("fonts/jetbrains-mono-latin-400-italic.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; font-style: italic; font-weight: 400; font-display: swap; src: url("fonts/jetbrains-mono-latin-ext-400-italic.woff2") format("woff2"); unicode-range: U+0100-024F, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "JetBrains Mono"; font-style: italic; font-weight: 700; font-display: swap; src: url("fonts/jetbrains-mono-latin-700-italic.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; font-style: italic; font-weight: 700; font-display: swap; src: url("fonts/jetbrains-mono-latin-ext-700-italic.woff2") format("woff2"); unicode-range: U+0100-024F, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Anton"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/anton-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "VT323"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/vt323-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "TD Symboles"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/td-symboles-400-normal.woff2") format("woff2"); unicode-range: U+00AC, U+00D7, U+0394, U+03A3, U+03BB, U+03C0, U+2190-2194, U+21D2, U+21D4, U+2205-2206, U+2208-2209, U+2211, U+221A, U+221E, U+2227-222A, U+2248, U+2260-2261, U+2264-2265, U+25A0-25A1, U+25B2, U+25BC, U+25C6, U+2605-2606, U+2713, U+2717; }
+
+/* ── Affichage clair (écran) : fond blanc, encre foncée, néons en débordement ── */
+:root {
+  --td-fond: #FFFFFF;
+  --td-panneau: #FFFFFF;
+  --td-panneau-2: #F5F4F7;
+  --td-encre: #121016;
+  --td-encre-douce: #45414D;
+  --td-trait: #8C8796;
+  --td-trait-fort: #121016;
+  --td-accent: #00566E;
+  --td-accent-encre: #FFFFFF;
+  --td-principal-fond: #121016;
+  --td-principal-encre: #FFFFFF;
+  --td-focus: #C2006A;
+  --td-juste: #14532D;
+  --td-juste-fond: #EAF7EE;
+  --td-encore: #713F00;
+  --td-encore-fond: #FFF6E5;
+  --td-info-fond: #F1F7F9;
+  --td-erreur: #A1001C;
+
+  /* néons : décor seulement (ombres décalées, filets), jamais porteurs de sens */
+  --td-neon-1: #00D8F5;
+  --td-neon-2: #FF2E97;
+  --td-neon-3: #FFE600;
+  --td-vert: #2FA84F;
+
+  /* code : fond, bande grise et filet par niveau d'indentation */
+  --td-code-fond: #FFFFFF;
+  --td-code-encre: #121016;
+  --td-code-num: #45414D;
+  --td-bande: #EBEBEB;
+  --td-bande-2: #E2E2E2;
+  --td-g0: #0093B0;
+  --td-g1: #D4006E;
+  --td-g2: #A88400;
+  --td-g3: #4A8A00;
+  --td-filet: var(--td-g0);
+  --td-filet-actif: #00566E;
+  --td-tk-mot: #9C0057;
+  --td-tk-fn: #00566E;
+  --td-tk-ch: #245400;
+  --td-tk-nb: #704400;
+  --td-tk-com: #525252;
+  --td-tk-op: #121016;
+  --td-console-fond: #FFFFFF;
+  --td-console-trait: #121016;
+
+  /* décors (images) */
+  --td-marge: url("td/marge.svg");
+  --td-marg-img: url("td/margouillat.svg");
+
+  /* mesures */
+  --td-largeur: 48rem;
+  --td-gouttiere: 16px;
+  --td-espace: 1rem;
+  --td-rayon: 2px;
+  --td-taille: 1.0625rem;
+  --td-taille-code: .95rem;
+  --td-interligne-code: 1.5;
+  --td-trait-ep: 1.4px;
+  --td-ombre: 3px;
+  --td-texte: "Atkinson Hyperlegible", "TD Symboles", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --td-titres: "Anton", "TD Symboles", "Impact", "Arial Narrow", sans-serif;
+  --td-signal: "VT323", "JetBrains Mono", "TD Symboles", ui-monospace, monospace;
+  --td-mono: "JetBrains Mono", "TD Symboles", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+
+/* ── Affichage obscur (réglage de l'appareil ou choix du site) : néons sur fond nuit ── */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --td-fond: #0E0C14; --td-panneau: #14111C; --td-panneau-2: #1C1826; --td-encre: #ECE8F5; --td-encre-douce: #C9C3D6;
+    --td-trait: #7A7390; --td-trait-fort: #ECE8F5; --td-accent: #5EE6FF; --td-accent-encre: #0E0C14;
+    --td-principal-fond: #ECE8F5; --td-principal-encre: #0E0C14; --td-focus: #FF7AC0;
+    --td-juste: #86EFAC; --td-juste-fond: #0B2418; --td-encore: #FCD34D; --td-encore-fond: #2A1F06; --td-info-fond: #131D2A; --td-erreur: #FF9DAE;
+    --td-code-fond: #110E18; --td-code-encre: #ECE8F5; --td-code-num: #A9A2BA; --td-bande: #221E2C; --td-bande-2: #2A2536;
+    --td-g0: #00D8F5; --td-g1: #FF2E97; --td-g2: #FFE600; --td-g3: #7BE38F; --td-filet-actif: #5EE6FF;
+    --td-tk-mot: #FF9BD0; --td-tk-fn: #6FE3FF; --td-tk-ch: #B6F09C; --td-tk-nb: #FFD28A; --td-tk-com: #B3ADC2; --td-tk-op: #ECE8F5;
+    --td-console-fond: #110E18; --td-console-trait: #ECE8F5;
+    --td-marge: url("td/marge-obscur.svg"); --td-marg-img: url("td/margouillat-obscur.svg");
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --td-fond: #0E0C14; --td-panneau: #14111C; --td-panneau-2: #1C1826; --td-encre: #ECE8F5; --td-encre-douce: #C9C3D6;
+  --td-trait: #7A7390; --td-trait-fort: #ECE8F5; --td-accent: #5EE6FF; --td-accent-encre: #0E0C14;
+  --td-principal-fond: #ECE8F5; --td-principal-encre: #0E0C14; --td-focus: #FF7AC0;
+  --td-juste: #86EFAC; --td-juste-fond: #0B2418; --td-encore: #FCD34D; --td-encore-fond: #2A1F06; --td-info-fond: #131D2A; --td-erreur: #FF9DAE;
+  --td-code-fond: #110E18; --td-code-encre: #ECE8F5; --td-code-num: #A9A2BA; --td-bande: #221E2C; --td-bande-2: #2A2536;
+  --td-g0: #00D8F5; --td-g1: #FF2E97; --td-g2: #FFE600; --td-g3: #7BE38F; --td-filet-actif: #5EE6FF;
+  --td-tk-mot: #FF9BD0; --td-tk-fn: #6FE3FF; --td-tk-ch: #B6F09C; --td-tk-nb: #FFD28A; --td-tk-com: #B3ADC2; --td-tk-op: #ECE8F5;
+  --td-console-fond: #110E18; --td-console-trait: #ECE8F5;
+  --td-marge: url("td/marge-obscur.svg"); --td-marg-img: url("td/margouillat-obscur.svg");
+  color-scheme: dark;
+}
+
+
+/* ── Ajouts du site (mêmes familles que les TD, aucune couleur nouvelle) ── */
+:root {
+  --site-largeur: 72rem;      /* pages de liste : rubriques, bibliothèque, annales */
+  --site-lecture: 48rem;      /* pages de lecture : fiche (comme un TD) */
+  --site-barre: 3.25rem;      /* barre du haut */
+}

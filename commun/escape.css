@@ -1,0 +1,153 @@
+/* Escape NSI : le socle visuel des escape games, posé sur le socle des applications du site
+   (assets/applis.css, « piste B »). Classes « ex- » ; palette --td-* du site seulement (texte 7:1,
+   texte doux 4,5:1, clair et obscur). Code MIT, Babash - NSI Tani Malandi. */
+
+/* l'attribut hidden l'emporte toujours (les boutons du socle ont un display) */
+[hidden] { display: none !important; }
+
+/* ── Le faux départ (une page de TD) : ce qui manque au TD minimal ── */
+.td-groupe { margin: 6px 0 0; font: 400 .95rem/1.4 var(--td-mono); color: var(--td-encre-douce); }
+.td-lien-bouton { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.td-champ-court { max-width: 6rem; }
+.td-petit-texte { margin: 10px 0 0; font-size: .9rem; color: var(--td-encre-douce); }
+.td-memo-fin { margin: 16px 0; padding: 10px 14px; border: 1.4px solid var(--td-trait-fort); box-shadow: 3px 3px 0 var(--td-neon-1); background: var(--td-panneau); }
+.td-memo-fin p { margin: 0; }
+#td-entree .td-ligne-champ + .td-ligne-champ { margin-top: 10px; }
+
+/* ── La bascule : la page se dérègle, puis le message ── */
+@keyframes ex-tremble { 0%, 100% { transform: none; } 20% { transform: translate(-3px, 1px) skewX(-2deg); } 40% { transform: translate(4px, -2px); } 60% { transform: translate(-2px, 2px) skewX(3deg); } 80% { transform: translate(2px, 0); } }
+@keyframes ex-scintille { 0%, 100% { opacity: 1; } 45% { opacity: .55; } 50% { opacity: .15; } 55% { opacity: .8; } }
+.ex-deregle .td { animation: ex-tremble .28s steps(2) infinite; }
+.ex-deregle .td-q, .ex-deregle .td-objectifs { animation: ex-scintille .5s steps(3) infinite; filter: hue-rotate(140deg) saturate(2.5); }
+.ex-deregle .td-bandeau h1 { font-family: var(--td-signal); }
+.ex-voile { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--td-fond) 88%, transparent); overflow: auto; }
+.ex-bascule { width: min(44rem, 100%); padding: 18px 20px 20px; border: 1.4px solid var(--td-trait-fort); background: var(--td-panneau); box-shadow: 6px 6px 0 var(--td-vert), -3px -3px 0 var(--td-neon-2); }
+.ex-bascule h2 { margin: 0 0 10px; }
+.ex-bascule .ap-bt { margin-top: 14px; }
+.ex-invisible { margin: 8px 0 0; color: var(--td-panneau); font-size: .9rem; user-select: text; }
+.ex-invisible::selection { background: var(--td-encre); color: var(--td-fond); }
+@media (prefers-reduced-motion: reduce) { .ex-deregle .td, .ex-deregle .td-q, .ex-deregle .td-objectifs { animation: none; } }
+
+/* ── Le cadre du jeu ── */
+.ex-page { min-height: 100vh; }
+.ex-chrono { font: 400 1.25rem/1 var(--td-signal); letter-spacing: .04em; white-space: nowrap; padding: 4px 8px; border: 1.4px solid var(--td-trait-fort); }
+.ex-chrono.ex-prolongation { border-style: dashed; }
+.ex-verrous { display: flex; flex-wrap: wrap; gap: 6px; max-width: var(--ap-largeur); margin: 12px auto 0; padding: 0 var(--ap-gouttiere); list-style: none; }
+.ex-verrou { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border: 1px solid var(--td-trait); font: 400 1rem/1.2 var(--td-signal); text-transform: uppercase; letter-spacing: .03em; color: var(--td-encre-douce); }
+.ex-verrou .ex-verrou-etat { text-transform: none; font-family: var(--td-texte); font-size: .85rem; }
+.ex-verrou.ex-ouvert { color: var(--td-encre); border-color: var(--td-trait-fort); }
+.ex-verrou.ex-actuel { color: var(--td-encre); border: 2px solid var(--td-trait-fort); box-shadow: 3px 3px 0 var(--ap-touche); }
+.ex-cadenas svg { width: 18px; height: 20px; display: block; }
+.ex-grille { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (min-width: 1000px) { .ex-grille { grid-template-columns: minmax(0, 1fr) 19rem; } }
+.ex-scene { min-width: 0; outline: none; }
+.ex-scene { display: grid; gap: 14px; align-content: start; }
+.ex-scene-corps { display: grid; gap: 14px; justify-items: stretch; }
+.ex-scene-corps > .ex-photo-marg, .ex-scene-corps > .ex-plan, .ex-scene-corps > .ap-bt, .ex-scene-corps > .ex-boitier-dessin, .ex-scene-corps > .ex-fresque { justify-self: start; }
+.ex-scene-tete .ap-signal { margin: 0 0 4px; color: var(--td-encre-douce); }
+.ex-cote { display: flex; flex-direction: column; gap: 12px; }
+.ex-cote ul { margin: 6px 0 0; padding-left: 1.1rem; }
+.ex-cote li + li { margin-top: 8px; }
+.ex-cote .ex-fresque-svg { display: block; width: 96px; margin-top: 4px; }
+.ex-cote p { margin: 6px 0 0; }
+.ex-ligne { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ex-ligne .ap-champ { flex: 1 1 8rem; width: auto; }
+.ex-gros { font-size: 1.15rem; font-weight: 700; }
+.ex-gros-code { font: 700 1.3rem/1.2 var(--td-mono); padding: 0 6px; border: 1.4px solid var(--td-trait-fort); background: var(--td-panneau); }
+.ex-pied { max-width: var(--ap-largeur); margin: 32px auto 0; padding: 12px var(--ap-gouttiere) 24px; border-top: 1.4px solid var(--td-trait-fort); font-size: .9rem; color: var(--td-encre-douce); }
+.ex-pied p { margin: 4px 0; }
+.ex-pied a { color: var(--td-encre); }
+
+/* ── Le message du Margouillat ── */
+.ex-msg { display: flex; gap: 12px; align-items: flex-start; padding: 10px 14px; border-left: 4px solid var(--td-trait-fort); background: var(--td-info-fond); }
+.ex-msg-sig { flex: none; width: 58px; padding-top: 4px; color: var(--td-encre); }
+.ex-msg-sig svg { display: block; width: 100%; height: auto; }
+.ex-msg-texte p { margin: 0; }
+.ex-msg-texte p + p { margin-top: 6px; }
+.ex-msg-grand .ex-msg-texte { font-size: 1.12rem; }
+.ex-msg-grand .ex-msg-texte p { animation: ex-apparait .35s ease-out both; }
+@keyframes ex-apparait { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .ex-msg-grand .ex-msg-texte p { animation: none; } }
+
+/* ── Répondre, se tromper, demander un indice ── */
+.ex-bloc { display: grid; gap: 14px; }
+.ex-reponse { display: grid; gap: 10px; }
+.ex-champ { max-width: 28rem; }
+.ex-deux { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); max-width: 30rem; }
+.ex-retour:empty { display: none; }
+.ex-retour p { margin: 0; }
+.ex-retour.encore { border-left: 4px solid var(--td-encore); background: var(--td-encore-fond); padding: 8px 12px; }
+.ex-aide-cadre { border: 1.4px dashed var(--td-trait); padding: 10px 14px; }
+.ex-aide-cadre .ap-sous { font-size: 1rem; }
+.ex-indice { margin-top: 10px; padding: 8px 12px; border-left: 3px solid var(--td-trait-fort); background: var(--td-panneau-2); }
+.ex-indice:focus { outline: 3px solid var(--td-focus); outline-offset: 2px; }
+.ex-indice-titre { margin: 0 0 4px; font: 400 1rem/1.2 var(--td-signal); text-transform: uppercase; letter-spacing: .04em; color: var(--td-encre-douce); }
+.ex-indice p { margin: 0; }
+.ex-ligne-indice { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
+.ex-note-indice { margin: 0; }
+
+/* ── Les photos, les dessins ── */
+.ex-photo { margin: 0; padding: 10px; border: 1.4px solid var(--td-trait-fort); background: #FFFFFF; color: #121016; }
+.ex-photo figcaption { margin-top: 6px; color: #121016; }
+.ex-photo-marg { display: inline-block; }
+.ex-photo-marg .ex-marg { display: block; width: min(240px, 70vw); height: auto; }
+.ex-galerie { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.ex-photo-main svg { display: block; width: 100%; height: auto; color: #121016; --td-panneau: #FFFFFF; }
+.ex-photo-main figcaption { font: 400 1.15rem/1.2 var(--td-signal); }
+.ex-photo-main:last-child { border-width: 2.5px; box-shadow: 4px 4px 0 var(--ap-touche); }
+
+/* la grille de pixels de la fresque */
+.ex-pixels-cadre { overflow-x: auto; }
+.ex-pixels { display: grid; gap: 4px; }
+.ex-rangee { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.ex-rangee-tete { display: flex; gap: 8px; align-items: baseline; min-width: 11.5rem; }
+.ex-num-ligne { font-size: .9rem; color: var(--td-encre-douce); min-width: 4.2rem; }
+.ex-hex { font: 700 1.2rem/1 var(--td-mono); letter-spacing: .06em; }
+.ex-rangee-pixels { display: inline-flex; }
+.ex-pixel { width: 26px; height: 26px; margin: 0; padding: 0; border: 1px solid var(--td-trait); background: #FFFFFF; cursor: pointer; }
+.ex-pixel.ex-sep { margin-right: 6px; }
+.ex-pixel[aria-pressed="true"] { background: #121016; border-color: #121016; }
+.ex-pixel:focus-visible { outline: 3px solid var(--td-focus); outline-offset: 1px; position: relative; z-index: 1; }
+.ex-fresque { margin: 0; }
+.ex-fresque .ex-fresque-svg { display: block; width: min(340px, 100%); height: auto; border: 1.4px solid var(--td-trait-fort); }
+
+/* les octets du déluge et leurs cases */
+.ex-octets { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.ex-octets code { font: 700 1.25rem/1.4 var(--td-mono); padding: 2px 8px; border: 1.4px solid var(--td-trait-fort); background: var(--td-panneau); }
+.ex-cases { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.ex-case.ap-champ { width: 2.8rem; min-height: 48px; padding: 4px; text-align: center; font: 700 1.35rem/1 var(--td-mono); }
+
+/* les octets de la position */
+.ex-octets-champs { display: grid; gap: 10px; }
+.ex-octet { display: grid; grid-template-columns: 11rem max-content max-content 8rem; justify-content: start; gap: 6px 14px; align-items: center; }
+.ex-octet .ap-label { margin: 0; }
+.ex-bin { font: 700 1.25rem/1 var(--td-mono); letter-spacing: .04em; }
+@media (max-width: 560px) { .ex-octet { grid-template-columns: auto auto 1fr; } .ex-octet .ap-label { grid-column: 1 / -1; } }
+.ex-table { border-collapse: collapse; }
+.ex-table th, .ex-table td { padding: 6px 12px; border: 1.4px solid var(--td-trait-fort); text-align: center; }
+.ex-table code { font: 700 1.2rem/1 var(--td-mono); }
+.ex-message-final { margin: 0; padding: 12px 16px; border: 1.4px solid var(--td-trait-fort); box-shadow: 4px 4px 0 var(--ap-touche); background: var(--td-panneau); }
+.ex-message-final code { font: 700 clamp(1.05rem, 2.6vw, 1.5rem)/1.4 var(--td-mono); word-break: break-word; }
+
+/* le plan : trois vues, l'île, le lycée, la salle */
+.ex-plan { position: relative; margin: 0; width: min(420px, 100%); }
+.ex-plan-svg { display: block; width: 100%; height: auto; border: 1.4px solid var(--td-trait-fort); color: var(--td-encre); background: var(--td-panneau); }
+.ex-vue { opacity: 0; transform-origin: 50% 50%; transform: scale(.6); transition: opacity .7s, transform .9s; transform-box: fill-box; }
+.ex-plan[data-vue="1"] .ex-vue-1, .ex-plan[data-vue="2"] .ex-vue-2, .ex-plan[data-vue="3"] .ex-vue-3 { opacity: 1; transform: none; }
+.ex-plan[data-vue="2"] .ex-vue-1, .ex-plan[data-vue="3"] .ex-vue-2 { transform: scale(2.2); }
+.ex-plan-legende { margin: 6px 0 0; font: 400 1.3rem/1.2 var(--td-signal); text-transform: uppercase; }
+@media (prefers-reduced-motion: reduce) { .ex-vue { transition: none; } }
+
+/* le boîtier, la fin */
+.ex-boitier-dessin { display: inline-flex; align-items: center; justify-content: center; width: 9rem; height: 4.6rem; border: 3px solid var(--td-trait-fort); background: repeating-linear-gradient(45deg, transparent 0 6px, var(--ap-trame) 6px 8px); box-shadow: 4px 4px 0 var(--td-neon-2); }
+.ex-boitier-dessin span { padding: 4px 10px; border: 1.4px solid var(--td-trait-fort); background: #FFFFFF; color: #121016; font: 700 1.4rem/1 var(--td-mono); }
+.ex-finale { text-align: center; padding: 24px 12px; border: 1.4px solid var(--td-trait-fort); box-shadow: 6px 6px 0 var(--ap-touche), -4px -4px 0 var(--td-neon-1); background: var(--td-panneau); }
+.ex-finale-ecran { display: inline-block; margin: 0 0 10px; padding: 6px 16px; border: 2px solid var(--td-trait-fort); font: 700 2.2rem/1 var(--td-mono); }
+.ex-finale .ap-titre { font-size: clamp(2.4rem, 8vw, 4.2rem); }
+.ex-recu { font-size: .95rem; }
+.ex-garde { font-size: 1.1rem; }
+.ex-orphelins { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ex-orphelins p { flex: 1 1 100%; margin: 0; }
+
+/* le texte des codes (lisible au fond de la classe) */
+.ex-passage .ap-champ { font-size: 1.1rem; }

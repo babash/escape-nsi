@@ -1,0 +1,9 @@
+/* « Le Margouillat a parlé » : la touche propre au jeu (piste B : le décor seulement, jamais une couleur de texte).
+   Sous la barre du haut, une bande de bits (un trait long : 1, un trait court : 0) et le vert du margouillat.
+   Code MIT, Babash - NSI Tani Malandi. */
+[data-appli="escape-nsi"] { --ap-touche: var(--td-vert); --ap-touche-2: var(--td-neon-2); }
+[data-appli="escape-nsi"] .ap-touche {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='18'%3E%3Cg stroke='%238C8796' stroke-width='2'%3E%3Cpath d='M3 3v12M9 9v6M15 3v12M21 3v12M27 9v6M33 9v6M39 3v12M45 9v6'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 48px 18px repeat-x;
+}
+[data-appli="escape-nsi"] .ap-touche::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--td-vert) 0 62%, transparent 62% 70%, var(--td-neon-2) 70%); }
