@@ -765,7 +765,7 @@ def scenario_C(pw, srv, args):
         jouer_td(pa, postes[g], valeurs(lettres, G, g))
         ouvrir_dossier(pa, postes[g])
     ok('sans réseau' in postes[1].inner_text('#ex-mode').lower(), 'sans réseau : l\u2019écran le dit')
-    ok('écran de ton enseignant' in postes[1].inner_text('#ex-chrono'), 'sans réseau : le temps est sur l\u2019écran de l\u2019enseignant·e')
+    ok('écran de l\u2019enseignant' in postes[1].inner_text('#ex-chrono'), 'sans réseau : le temps est sur l\u2019écran de l\u2019enseignant·e')
     for g in (1, 2):
         v = valeurs(lettres, G, g)
         jouer_couleur(pa, postes[g], v); jouer_mains(pa, postes[g], v)

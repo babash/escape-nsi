@@ -28,7 +28,7 @@ Copies faites le 1/12/2026 depuis `babash/Babash-NSI-SNT` (commit `ae78c40` de `
 
 - **Le code de partie** : 4 lettres (sans I ni O) et le nombre de groupes, `KTRB-8`. Les lettres nomment le canal et font la graine du hasard ; le nombre est dans le code pour que chaque poste puisse tout calculer, même sans réseau. `Escape.lireCode('ktrb 8')` rend `{ lettres: 'KTRB', groupes: 8, code: 'KTRB-8' }` (casse, espaces, 0 pour O et 1 pour I tolérés).
 - **Les valeurs de chaque groupe** sont tirées par le jeu de `Escape.hasard(Escape.graine('<jeu>|KTRB|8|3'))` : les mêmes sur tout ordinateur, après un rechargement comme sur un autre poste.
-- **La répartition** : `Escape.repartir(n, G, g)` donne au groupe g des morceaux qui se suivent ; avec plus de groupes que de morceaux, des groupes ont le même morceau (une sécurité). `Escape.tenants(n, G, k)` dit qui tient le morceau k.
+- **La répartition** : `Escape.repartir(n, G, g)` donne au groupe g des morceaux qui se suivent ; avec plus de groupes que de morceaux, des groupes ont le même morceau (une sécurité). `Escape.tenants(n, G, k)` dit qui tient le morceau k. Un jeu peut donner sa propre répartition, `def.morceaux(s, lettres, G, g)` (lue partout par `Escape.morceauxDe`) : dans « Le Margouillat a parlé », elle tourne d'un cran tiré du code de partie, pour que les morceaux difficiles ne tombent pas toujours sur le groupe 1, et elle garantit à chaque groupe un caractère accentué et un octet négatif.
 - **Les étapes** (définies par le jeu) sont de trois sortes : `poste` (chaque groupe seul ; l'étape 0 est le faux départ), `classe` (un morceau par groupe ; l'étape s'ouvre quand tous les morceaux sont rendus ET que chaque groupe qui joue a rendu le sien) et `final` (la partie est finie quand chaque groupe qui joue l'a réussie).
 - **L'arbitre** (`Escape.Partie`) est sur l'écran de l'enseignant·e : il tient le chrono, l'avancement `e[g]`, les morceaux `m[g]`, la couverture des morceaux `cov[s]`, les étapes ouvertes, les groupes retirés `x`. Il ne recule jamais : un poste repris sur un autre ordinateur repart chez lui de zéro, puis rattrape l'état de la classe.
 - **Un groupe retiré** : ses morceaux non rendus deviennent « sans groupe » ; tout groupe qui a rendu le sien peut les prendre (« Décoder le morceau du groupe 6 »).
@@ -47,7 +47,7 @@ En `direct`, une partie est un canal temps réel de Supabase (diffusion et prés
 |---|---|---|---|
 | un poste | tous (présence) | `{ id, r: 'poste', g, e, m, h }` : un identifiant tiré au hasard, le numéro du groupe, l'étape en cours, les morceaux rendus (un bit par étape), les morceaux pris pour un groupe retiré | à chaque changement |
 | un poste | l'enseignant·e (diffusion) | `{ t: 'rendu', g, s, pour? }` : le groupe g a fini l'étape s (ou rendu le morceau du groupe `pour`) ; `{ t: 'bonjour', g }` en arrivant | au moment où ça arrive |
-| l'enseignant·e | tous (diffusion) | `{ t: 'etat', G, lance, b, p, fini, r, e[], m[], x, cov, ouv }` : le temps qui reste (ms), l'avancement de chaque groupe, les morceaux rendus, les groupes retirés, les étapes de classe ouvertes | toutes les 2 secondes et à chaque changement |
+| l'enseignant·e | tous (diffusion) | `{ t: 'etat', G, lance, b, p, fini, r, e[], m[], x, cov, ouv, pc }` : le temps qui reste (ms), l'avancement de chaque groupe, les morceaux rendus, les groupes retirés, les étapes de classe ouvertes, et `pc`, les **empreintes lentes** des codes de passage (jamais les codes) | toutes les 2 secondes et à chaque changement |
 | l'enseignant·e | tous (présence) | `{ id, r: 'hote' }` | à l'ouverture |
 
 Ni nom, ni pseudo, ni réponse, ni texte libre. Chaque message reçu passe un schéma strict (`Escape.etatValide`, `renduValide`, `presenceValide`) et est ignoré s'il n'est pas conforme.
@@ -71,16 +71,26 @@ Les élèves fouillent la page (c'est le jeu). Donc :
 - une réponse fixe qui dévoilerait la suite (un lieu, un nom) est dans un **coffre chiffré** (`Escape.ouvrirCoffre(coffre, secret)` : AES-GCM, clé = SHA-256 du secret) qui ne s'ouvre qu'avec la bonne réponse ; un mauvais secret rend `null` ;
 - `Escape.empreinte(texte)` (SHA-256) sert à comparer une réponse à une empreinte, quand un jeu en a besoin.
 
-Jusqu'où cela résiste : un·e élève qui lit le code du jeu et sait programmer peut recalculer les valeurs de son groupe (c'est alors faire l'exercice autrement) ; le contenu d'un coffre ne se lit pas sans sa réponse ; les scripts de `source/` du dépôt public, eux, la donnent.
+- **rien d'utile dans la console** : la page des postes prend le socle, le jeu et ses données, puis les retire de `window` (portée fermée) ; un test parcourt tout ce qui est atteignable depuis `window` et la mémoire du poste.
+
+Jusqu'où cela résiste : un·e élève qui lit le code du jeu (ou pose un point d'arrêt dans le débogueur) et sait programmer peut recalculer les valeurs de son groupe, ceux des autres et la clé finale (c'est alors faire l'exercice autrement) ; le contenu d'un coffre ne se lit pas sans sa réponse ; les scripts de `source/` du dépôt public, eux, la donnent. Le détail, pour un jeu : son LISEZMOI (« Jusqu'où les réponses sont protégées »).
 
 ## L'échelle d'aide : jamais la solution
 
-`Escape.Echelle(zone, niveaux, etat, auChangement)` : rien avant un premier essai (même faux) ; puis un indice de plus à chaque demande. Convention des jeux : trois niveaux, **attirer l'œil**, **nommer l'outil**, **un exemple résolu sur d'autres valeurs**. Le dernier n'est jamais la réponse ; ensuite, la page renvoie vers un groupe qui a fini, ou l'enseignant·e. `etat` (`{ lus, essais }`) est gardé par le poste.
+`Escape.Echelle(zone, niveaux, etat, auChangement)` : rien avant un premier essai faux ; puis **chaque essai faux rend disponible un indice de plus** (un envoi vide ne compte pas). Convention des jeux : trois niveaux, **attirer l'œil**, **nommer l'outil**, **un exemple résolu sur d'autres valeurs**. Le dernier n'est jamais la réponse ; ensuite, la page renvoie vers un groupe qui a fini, ou l'enseignant·e. `etat` (`{ lus, essais }`) est gardé par le poste.
+
+### Trois règles pour tout jeu
+
+- **R25 : aucune valeur d'exemple n'est une réponse.** Une valeur montrée en exemple (indice, coup de pouce, retour, légende d'une photo) est tirée hors des réponses de **tous** les groupes de la partie, et hors des étapes de leur calcul. Le script de `source/` du jeu le vérifie sur des milliers de codes de partie, de 3 à 16 groupes.
+- **R26 : un message ne dit que l'état vrai** du poste et du verrou, dans chaque mode (en direct, sans réseau, groupe retiré, validé à la main, repris ailleurs) : « rendu » n'est pas « ouvert », « juste sur ce poste » n'est pas « compté par l'écran de l'enseignant·e ». `P.compte(s)` dit si l'écran a compté l'étape s ; un code de passage dit s'il a changé quelque chose.
+- **R27 : une réponse juste écrite autrement** (une autre base, une autre casse) reçoit un retour qui le dit, sans être acceptée à tort ; un retour n'affirme jamais une erreur qu'il n'a pas vérifiée.
 
 ## Sans réseau : reçus et codes de passage
 
-- **Le reçu** (`Escape.recu(jeu, lettres, G, g, étape)`, 3 lettres) : un groupe qui a rendu son morceau le montre ; l'enseignant·e le tape dans sa ligne, et l'étape compte (le reçu ne dit rien de la réponse).
-- **Le code de passage** (`Escape.codePassage(jeu, lettres, G, porte)`, 4 lettres) : il ouvre une porte définie par le jeu (`def.portes`), jamais en arrière. Il sert sans réseau (ouvrir une étape de classe pour tous), pour reprendre sur un autre ordinateur, et pour débloquer un poste en panne. L'écran de l'enseignant·e les liste, repliés (« à ne pas projeter »).
+- **Le reçu** (`Escape.recu(jeu, lettres, G, g, étape)`, 3 lettres) : sans réseau, un groupe qui a rendu son morceau (ou trouvé la clé) le montre ; l'enseignant·e le tape dans sa ligne, et l'étape compte (le reçu ne dit rien de la réponse). En direct, le poste ne l'affiche pas, et l'écran de l'enseignant·e n'a un champ « Reçu » que pour un poste jamais relié.
+- **Le code de passage** (4 lettres) : il ouvre une porte définie par le jeu (`def.portes`), jamais en arrière ; une porte `fin` montre la fin à un groupe qui a la clé, sans réseau. Il sert sans réseau (ouvrir une étape de classe pour tous), pour reprendre sur un autre ordinateur, et pour débloquer un poste en panne. L'écran de l'enseignant·e les liste, repliés (« à ne pas projeter »).
+  - **En direct** (et en démo), les codes viennent d'un **secret** tiré sur l'écran de l'enseignant·e (`Escape.codePassage(…, secret)`), qui ne le quitte jamais ; les postes ne reçoivent que leurs **empreintes lentes** (`Escape.empreinteLente`, PBKDF2 SHA-256, 600 000 tours, sel = jeu, lettres, nombre de groupes) et les gardent ; un poste qui les a n'accepte que ces codes. Essayer les 331 776 codes possibles prend plusieurs heures sur un ordinateur de la salle (minutes avec une carte graphique).
+  - **Sans réseau**, ou pour un poste qui ne s'est jamais relié, les codes se calculent à partir du code de partie (`Escape.codePassage(jeu, lettres, G, porte)`) : le poste doit les vérifier sans rien recevoir, donc un·e élève qui lit ce code et sait programmer peut les recalculer. C'est la limite ; l'écran de l'enseignant·e le dit.
 
 ## Écrire un nouveau jeu
 

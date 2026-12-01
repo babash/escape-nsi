@@ -1,42 +1,70 @@
 # Le Margouillat a parlé
 
-Escape game de **première NSI**, thème « Représentation des données : types et valeurs de base ». Une séance de 55 minutes, sans bilan : 5 minutes de mise en route, 40 minutes de jeu (réglable), de la marge. Classe entière, un poste par groupe (2 à 4 élèves), inspecteur du navigateur disponible. Auteur : Babash - NSI Tani Malandi ; contenus CC BY-SA 4.0, code MIT ; conçu avec l'aide de l'IA. **Une fiction** : ni bombe, ni saboteurs, ni informateur réels.
+Escape game de **première NSI**, thème « Représentation des données : types et valeurs de base ». Une séance de 55 minutes, sans bilan : 5 minutes de mise en route, **50 minutes de jeu** (compte à rebours réglable, faux TD compris). Classe entière, un poste par groupe (2 à 4 élèves), inspecteur du navigateur disponible. Auteur : Babash - NSI Tani Malandi ; contenus CC BY-SA 4.0, code MIT ; conçu avec l'aide de l'IA. **Une fiction** : ni bombe, ni saboteurs, ni informateur réels ; l'écran final le redit.
+
+**Tout est permis pendant le jeu** (décision de l'enseignant, 1/12) : calculatrice, convertisseurs en ligne, recherche. Rien ne l'interdit dans la page. La difficulté n'est donc pas la conversion : c'est **avoir l'idée et s'organiser** (quoi convertir, dans quel sens, dans quel ordre, avec qui). Ce qu'un convertisseur rend facile est dit plus bas, verrou par verrou.
 
 ## Le scénario
 
-La page s'ouvre comme un TD en ligne ordinaire du site, « Bits, octets et préfixes ». Quand tous les groupes ont fini ses trois questions (ou au bout de 4 minutes), toutes les pages se dérèglent en même temps, et un informateur anonyme s'incruste, signé d'un petit margouillat vert (celui qui se cache dans les TD du site) : « Ne dites rien au prof. Ce n'est pas un exercice. » Il a volé à des saboteurs un dossier chiffré à six verrous ; au bout, une bombe et sa position. La position déchiffrée tombe… dans la salle de classe. Son nom, `M1`, écrit en ASCII, sert à désamorcer.
+La page s'ouvre comme un TD en ligne ordinaire du site, « Bits, octets et préfixes » (un « À retenir », trois questions). Quand tous les groupes ont fini (ou au bout de 4 minutes), toutes les pages se dérèglent en même temps, et un informateur anonyme s'incruste, signé d'un petit margouillat vert : « Ne dites rien au prof. Ce n'est pas un exercice. » Il a volé à des saboteurs un dossier chiffré à six verrous ; au bout, une bombe et sa position. La position déchiffrée tombe… dans la salle de classe. Son nom, `M1`, écrit en ASCII, sert à désamorcer.
 
 La salle et sa position sont écrites en dur (données par l'enseignant) : `M1`, à (−12,937576 ; 45,146853). Elles ne sont dans la page que chiffrées.
 
-## Le déroulé (classe moyenne, 8 groupes)
+## Le déroulé et le minutage (classe moyenne, 8 groupes, 50 minutes)
 
-| Temps | Étape | Qui | Notion (programme de première) |
-|---|---|---|---|
-| 0 à 4 min | **Le faux TD** : une taille en Go, Mo ou To à convertir ; des Mo en Mbit ; une durée de téléchargement | chaque groupe | bits, octets, préfixes kilo, méga, giga, téra |
-| 4 à 9 | **Verrou 1, la couleur** : le mot de passe est la couleur exacte du margouillat, à lire dans l'inspecteur (`rgb(…)`) et à écrire en hexadécimal | chaque groupe | écriture hexadécimale, couleur |
-| 9 à 13 | **Verrou 2, les mains** : trois « photos de surveillance » de mains, deux légendées (la première : le pouce seul, « 1 ») ; la troisième se lit en binaire sur les doigts. Le nombre trouvé est **gardé** (écrit dans le carnet en hexadécimal, en binaire ou en décimal selon le groupe) | chaque groupe | binaire ↔ décimal |
-| 13 à 20 | **Verrou 3, la fresque** : une image de 16 × 16 pixels, une ligne = 4 chiffres hexadécimaux ; chaque groupe noircit sa bande ; assemblée, elle montre `41=A` et `42=B` | classe | hexadécimal ↔ binaire, image en pixels |
-| 20 à 27 | **Verrou 4, le déluge** : 33 octets (en hexadécimal ou en binaire selon le groupe), un caractère par case ; un groupe a `C3 89` = « É » ; assemblé : `SIGNÉ, PUIS 2 CHIFFRES PAR OCTET` | classe | texte : ASCII, UTF-8 |
-| 27 à 33 | **Verrou 5, la position** : huit octets en binaire, à écrire en décimal (le premier de la latitude, `11110100`, vaut −12 en complément à deux) ; puis la classe assemble la position et ouvre le coffre : le plan zoome de l'île au lycée, puis à la salle `M1` | classe | complément à deux |
-| 33 à 40 | **Verrou 6, le boîtier** : la clé est la somme, en binaire, des octets de `M1` (`4D` + `31` = 126) et du nombre gardé par **chaque** groupe | classe | ASCII, conversions, addition binaire |
+Chaque verrou de classe attend le groupe le plus lent : le minutage compte ce temps d'attente.
 
-Les trois verrous de classe ne s'ouvrent que quand tous les groupes ont rendu leur morceau. Un groupe qui a fini voit les numéros des groupes qui cherchent encore, et le jeu l'invite à aller les aider (la méthode, pas la réponse). À zéro, **prolongation** : rien n'explose, la classe finit.
+| Chrono | Étape | Qui | Ce qui coûte | Notion (programme de première) |
+|---|---|---|---|---|
+| 0 à 4 min | **Le faux TD** : une taille en Go, Mo ou To à convertir ; des Mo en Mbit ; une durée de téléchargement | chaque groupe | 3 conversions, l'« À retenir » sous les yeux | bits, octets, préfixes |
+| 4 à 11 | **Verrou 1, la couleur** : le mot de passe est la couleur exacte du margouillat, à lire dans l'inspecteur (`rgb(…)`) et à écrire en hexadécimal | chaque groupe | l'idée de l'inspecteur (une trace visible : « Le code de cette page parle. ») | écriture hexadécimale, couleur |
+| 11 à 16 | **Verrou 2, les mains** : trois « photos de surveillance », deux légendées (le pouce seul, « 1 », puis une autre) ; la troisième se lit en binaire sur les doigts. Le nombre trouvé est **gardé** (écrit dans le carnet en hexadécimal, en binaire ou en décimal selon le groupe) | chaque groupe | l'idée (doigt levé = 1), l'ordre des poids | binaire ↔ décimal |
+| 16 à 23 | **Verrou 3, la fresque** : une image de 16 × 16 pixels, une ligne = 4 chiffres hexadécimaux ; chaque groupe noircit sa bande ; assemblée : `41=A` et `42=B` | classe | 2 lignes par groupe, 16 clics chacune | hexadécimal ↔ binaire, image |
+| 23 à 31 | **Verrou 4, le déluge** : 46 octets (en hexadécimal ou en binaire selon le groupe), un caractère par case ; **chaque groupe a au moins une lettre accentuée** (2 octets en UTF-8) ; assemblé : `SIGNÉS : DEGRÉS, PUIS 2 DÉCIMALES PAR OCTET` | classe | 5 à 7 caractères par groupe, la table ASCII, les octets de trop | texte : ASCII, UTF-8 |
+| 31 à 39 | **Verrou 5, la position** : huit octets signés ; **chaque groupe a une paire**, un octet de la latitude (négatif : complément à deux) et le même de la longitude ; puis la classe assemble la position et ouvre le coffre : le plan zoome sur la salle `M1` | classe | 2 octets par groupe, puis l'assemblage | complément à deux |
+| 39 à 48 | **Verrou 6, le boîtier** : la clé est la somme, en binaire, des octets de `M1` (`4D` + `31` = 126) et du nombre gardé par **chaque** groupe | classe | réunir 8 nombres écrits dans 3 bases (une personne au tableau) | ASCII, conversions, addition |
+| 48 à 50 | marge | | | |
 
-Les valeurs changent d'un groupe à l'autre (faux TD, couleur, mains, morceaux) et d'une partie à l'autre (les 4 lettres du code). Les morceaux (16 lignes, 32 caractères, 8 octets) sont répartis selon le nombre de groupes, de 1 à 16 ; avec plus de 8 groupes, des groupes ont le même octet de la position (une sécurité).
+- **Classe fragile** : un groupe encore au verrou 1 vers 13 minutes, ou un verrou de classe qui attend un seul groupe depuis 5 minutes : valide-le à la main (son étape est comptée), et envoie un groupe qui a fini l'aider.
+- **3 groupes** : plus de travail par groupe (5 à 6 lignes de fresque, 14 à 17 octets au déluge, 4 à 8 octets de position), mais un boîtier à 3 nombres : environ 48 minutes. **16 groupes** : des morceaux légers, mais 16 nombres au boîtier : 45 à 50 minutes.
+- La répartition est **équitable** : les morceaux tournent d'un cran tiré du code de partie (les degrés de la latitude, `−12`, ne tombent plus toujours sur le groupe 1) ; avec plus de groupes que de morceaux, des groupes ont le même morceau (une sécurité).
+
+## Avec un convertisseur ouvert
+
+| Verrou | Ce que le convertisseur fait | Ce qui reste à trouver |
+|---|---|---|
+| Faux TD | presque tout (convertisseurs d'unités, de débit) | rien de plus : c'est le faux départ, il doit être facile |
+| 1. Couleur | `rgb → hex` : **trivial** une fois la valeur trouvée | l'idée : la couleur est écrite dans le code de la page (inspecteur, ou texte caché) |
+| 2. Mains | peu (5 bits se lisent de tête) | l'idée du binaire sur les doigts, et quel doigt vaut 1 |
+| 3. Fresque | `hex → binaire` : **trivial** | rien de plus que les clics ; c'est la fresque qui donne la clé de lecture du déluge |
+| 4. Déluge | `hex (ou binaire) → texte` : **trivial**, accents compris | l'idée que des octets font du texte ; la casse et les accents exacts ; le collectif |
+| 5. Octets | **trivial** si l'on choisit « entier signé 8 bits » | savoir qu'il faut le signe (« SIGNÉS ») ; puis assembler la position, que rien ne fait à sa place |
+| 6. Boîtier | `décimal → binaire` : **trivial** | s'organiser : réunir le nombre de chaque groupe, dans une même base, plus la salle |
+
+Deux verrous restent entiers avec un convertisseur (les mains, l'assemblage de la position) ; les autres deviennent des verrous d'idée et d'organisation, ce que la décision « tout est permis » assume.
 
 ## La règle des mains
 
-Une main ne montre **jamais un seul des quatre doigts longs levé** (avec ou sans le pouce) : un doigt seul, quel qu'il soit, se lit comme un geste grossier (décision du 1/12). Le pouce seul est permis. Restent 24 mains sur 32 : 0, 1, 6, 7, 10 à 15, 18 à 31. La photo à lire est tirée parmi les 22 de 6 à 31 (toutes différentes dans la classe, jusqu'à 16 groupes) ; la première photo légendée est toujours le pouce seul (1), la seconde est tirée parmi les mains permises. `source/calculer.py` le vérifie, et un contrôle a tiré les mains de 576 codes de partie pour 1 à 16 groupes (78 336 groupes) : aucune main interdite.
+Une main ne montre **jamais un seul des quatre doigts longs levé** (avec ou sans le pouce), **ni le majeur levé entre l'index et l'annulaire baissés** (mains 20 et 21 retirées le 1/12) : ces mains se lisent comme un geste grossier. Le pouce seul est permis. Restent 22 mains : 0, 1, 6, 7, 10 à 15, 18, 19, 22 à 31. La photo à lire est tirée parmi celles de 6 à 31, **sauf 11**, l'exemple de l'indice 3 (19 valeurs, toutes différentes dans la classe jusqu'à 16 groupes) ; la première photo légendée est le pouce seul (1), la seconde est une main permise qui n'est la réponse **d'aucun** groupe de la partie.
+
+## Les règles du jeu qui protègent les réponses
+
+- **R25 : aucune valeur d'exemple n'est une réponse.** Chaque exemple (indice, coup de pouce, retour, légende) est tiré hors des réponses de **tous** les groupes de la partie, et hors des étapes de leur calcul : `1,5 To`, `2,5 Mo à 10 Mbit/s`, `rgb(250, 160, 9)`, la main 11, les chiffres `D` et la ligne `9D3B` (absents de la fresque), `ok!` et `ç` (absents du message), `−5`, `42` et `−7 | −21 | −5 | −99` (absents de la position), la salle `B7` et la clé 129 (jamais une clé). `source/calculer.py --r25 N` le vérifie sur N codes de partie et 3 à 16 groupes, et les tests sur 1 500 codes (21 000 parties).
+- **R26 : un message ne dit que l'état vrai.** « Rendu » n'est pas « ouvert » : à un verrou de classe, la page dit « Ont déjà rendu leur morceau : les groupes… », jamais « le verrou est ouvert » ; un morceau juste n'est dit « compté » que quand l'écran de l'enseignant·e l'a compté ; une validation à la main est dite avec le verrou qu'elle concerne (« L'écran de ton enseignant·e compte le verrou 1 comme ouvert pour ton groupe… Voici le verrou 2. ») ; sans réseau, la clé d'un groupe n'annonce pas la fin de la classe.
+- **R27 : une réponse juste écrite autrement le sait.** La bonne réponse en binaire ou en hexadécimal au verrou 2, la bonne somme en décimal ou en hexadécimal au boîtier, un caractère juste à la majuscule près au déluge, un octet juste sans son signe : un retour le dit, sans l'accepter. Au déluge, la comparaison est exacte : `53` est « S », pas « s », et `C3 89` est « É », pas « é ». L'écriture Python `0b…` est acceptée au boîtier.
 
 ## Avant la séance
 
 1. Ouvre `enseignant.html` **en mode démo** (`?demo`) et joue une partie seul·e dans plusieurs onglets (`?s=CODE&g=1&demo`, `&g=2`…). Sur ton ordinateur, sans rien publier : `python3 lancer-en-local.py` à la racine du dépôt, puis les adresses affichées.
-2. Le jour J, sur ton ordinateur (pas au vidéoprojecteur) : nombre de groupes, durée, lien (en direct ou sans réseau). Note le code au tableau, comme pour un TD en direct, avec l'adresse des postes.
-3. Garde ton écran pour toi jusqu'à la bascule. Ensuite, tu peux le **projeter** (bouton « Projeter ») : chrono et avancement de la classe, sans codes de passage ni actions.
+2. **Sur un poste de la salle**, deux essais : la touche F12 (l'inspecteur s'ouvre-t-il ?) et le lien en direct entre deux postes (le réseau de l'établissement peut bloquer le temps réel). Si l'inspecteur est bloqué, le jeu a un second chemin (indice 2 du verrou 1 : sélectionner le cadre du margouillat montre un texte caché).
+3. Le jour J, sur ton ordinateur (pas au vidéoprojecteur) : nombre de groupes, durée (50 minutes par défaut), lien (en direct ou sans réseau). Note le code au tableau, avec l'adresse des postes. Lance quand les groupes ont commencé le faux TD : le chrono part tout de suite.
+4. Garde ton écran pour toi jusqu'à la bascule. Ensuite, tu peux le **projeter** (bouton « Projeter »).
 
-Pendant la partie : « Valider l'étape à la main » (un poste en panne, un groupe absent), « Retirer » un groupe (ses morceaux passent aux autres ; son nombre gardé s'affiche pour toi, à donner à la classe), + 1 min, + 5 min, pause. Un poste qui recharge reprend où il en était ; un groupe qui change d'ordinateur entre le même code et son numéro, et rattrape la classe (s'il avait déjà ouvert le coffre, il retape la position trouvée par la classe).
+**Ce que montre la projection** : le chrono, l'avancement de la classe verrou par verrou (« 6 groupes sur 8 l'ont ouvert », « 5 morceaux rendus sur 8 ») et les verrous de classe qui attendent encore des morceaux, **sans aucun numéro de groupe** (on ne se compare pas), sans le texte d'introduction (qui nomme les notions : ASCII, complément à deux…), sans codes ni actions. Le détail par groupe reste sur ton écran, hors projection.
 
-**Sans réseau** (réglage, ou réseau en panne : la page le dit) : les postes basculent seuls à la fin du faux TD ; quand un groupe a rendu un morceau, il te dicte son **reçu** (3 lettres), que tu tapes dans sa ligne ; quand tous l'ont fait, donne au tableau le **code de passage** de l'étape assemblée (liste repliée sur ton écran). Le temps est sur ton écran.
+Pendant la partie : « Valider l'étape à la main » (un poste en panne, un groupe absent ; une confirmation, car cela ne se défait pas), « Retirer » un groupe (ses morceaux passent aux autres ; son nombre gardé s'affiche pour toi, à donner à la classe), + 1 min, + 5 min, pause. Un poste qui recharge reprend où il en était ; un groupe qui change d'ordinateur entre le même code et son numéro, et rattrape la classe.
+
+**Sans réseau** (réglage, ou réseau en panne : la page le dit) : chaque poste bascule seul à la fin de son faux TD (les voisins peuvent donc voir la surprise avant d'avoir fini) ; quand un groupe a rendu un morceau ou trouvé la clé, il te dicte son **reçu** (3 lettres), que tu tapes dans sa ligne ; quand tous l'ont fait, donne au tableau le **code de passage** de l'étape assemblée, et à la fin le code « La fin ». Le temps est sur ton écran.
 
 ## Le lien en direct : l'essai réel (1/12)
 
@@ -47,36 +75,31 @@ Pendant la partie : « Valider l'étape à la main » (un poste en panne, un gro
 
 ## L'aide : jamais la solution
 
-Choix de l'enseignant pour ce jeu : la page ne donne **jamais** la réponse. Après un premier essai (même faux), trois indices s'ouvrent l'un après l'autre : attirer l'œil, nommer l'outil, un exemple résolu sur d'autres valeurs. Les erreurs typiques ont un retour propre (ci-dessous). Le filet : l'entraide, et ta validation à la main.
+Choix de l'enseignant pour ce jeu : la page ne donne **jamais** la réponse. Rien avant un premier essai ; puis **chaque essai faux ouvre un indice de plus** (un envoi vide ne compte pas) : attirer l'œil, nommer l'outil, un exemple résolu sur d'autres valeurs (R25). Les erreurs typiques ont un retour propre (ci-dessous). Le filet : l'entraide (un groupe qui a fini voit qui cherche encore), et ta validation à la main.
 
 | Verrou | Indice 1 (l'œil) | Indice 2 (l'outil) | Indice 3 (un exemple) | Erreurs reconnues |
 |---|---|---|---|---|
-| Faux TD | (coups de pouce du TD) la règle des préfixes | un exemple chiffré | — | × 1 024 (« kibi »), division au lieu de multiplication, bits et octets confondus |
-| 1. Couleur | « À l'œil, on ne lit pas une couleur exacte… où le navigateur l'a-t-il écrite ? » | clic droit, « Inspecter », `fill: rgb(…)` | `rgb(18, 200, 255)` → `#12C8FF` | les trois nombres en décimal ; composante par composante (juste / pas encore) ; la couleur de la signature |
-| 2. Mains | « Sur la photo légendée e2, il n'y a pas e2 doigts levés » | levé = 1, baissé = 0 ; la photo légendée 1 (le pouce seul) donne le poids du pouce, puis 2, 4, 8, 16 | `01011` = 11 | doigts comptés ; bits lus à l'envers ; plus de 31 |
-| 3. Fresque | un chiffre hexadécimal = 4 pixels | poids 8, 4, 2, 1 ; A = 1010 | `3C81` → □□■■ ■■□□ ■□□□ □□□■ | bande vide ; pixels à revoir, ligne par ligne |
-| 4. Déluge | « Relis la fresque : 41 = A, 42 = B. Et 43 ? » | la table ASCII ; pour le groupe de l'accent : « As-tu remarqué l'accent ? … UTF-8, deux octets » | `4F 4B 20 21` → « OK ! » ; `C3 A0` → « à » | nombre de cases fausses ; « E » ou « Ã » pour « É » |
-| 5. Octets | les poids 128 … 1 ; « le message commence par SIGNÉ » | complément à deux : on retire 256 | `11111011` → −5 ; `00101010` → 42 | 244 au lieu de −12 (« lecture sans signe ») |
-| 5. Position | « des degrés, avec des chiffres après la virgule » | le premier octet donne les degrés, chaque autre deux chiffres | `−7 \| 12 \| 5 \| 99` → −7,120599 | signe oublié ; latitude et longitude inversées ; pas six décimales |
-| 6. Boîtier | « réunissez tous les nombres gardés » | ASCII, une même base, l'addition binaire posée | « B2 » et deux groupes → 131 = `10000011` | somme en décimal ; nom de la salle oublié ; un nombre gardé oublié |
+| Faux TD | (coups de pouce) unité plus petite, nombre plus grand ; l'« À retenir » | un exemple chiffré (`1,5 To`, `2 Mo`, `2,5 Mo à 10 Mbit/s`) | — | × 1 024 (« kibi »), division au lieu de multiplication, bits et octets confondus |
+| 1. Couleur | « Sous le margouillat, une phrase dit où chercher » | clic droit, « Inspecter », `fill: rgb(…)` ; sinon, sélectionner le cadre | `rgb(250, 160, 9)` → `#FAA009` (zéro devant) | les trois nombres en décimal ; composante par composante ; cinq chiffres (« un zéro devant ») ; la couleur de la signature |
+| 2. Mains | « Sur la photo légendée e2, il n'y a pas e2 doigts levés » | levé = 1, baissé = 0 ; poids 1, 2, 4, 8, 16 du pouce à l'auriculaire | `01011` = 11 | doigts comptés ; bits à l'envers ; la bonne réponse en binaire ou en hexadécimal ; plus de 31 |
+| 3. Fresque | un chiffre hexadécimal = 4 pixels | poids 8, 4, 2, 1 ; D = 1101 | `9D3B` → ■□□■ ■■□■ □□■■ ■□■■ | bande vide ; pixels à revoir, ligne par ligne |
+| 4. Déluge | « 41 = A, 42 = B. Et 43 ? … plus d'octets que de cases ? » | la table ASCII ; au-delà de 7F, l'UTF-8 (deux octets) | `6F 6B 21` → « ok! » (et `4F 4B` en majuscules) ; `C3 A7` → « ç » | casse (« à la majuscule près ») ; « E » ou « Ã » pour « É » |
+| 5. Octets | les poids 128 … 1 ; « le message commence par SIGNÉS » | complément à deux : on retire 256 | `11111011` → −5 ; `00101010` → 42 | lecture sans signe ; le bon nombre sans son signe |
+| 5. Position | « des degrés, avec des chiffres après la virgule » | degrés avec le signe, puis deux décimales par octet, le signe une seule fois | `−7 \| −21 \| −5 \| −99` → −7,210599 | signe oublié ; latitude et longitude inversées ; pas six décimales |
+| 6. Boîtier | « réunissez tous les nombres gardés » | ASCII, une même base, l'addition | « B7 » et deux groupes → 129 = `10000001` | somme en décimal ou en hexadécimal ; salle oubliée ; un ou plusieurs nombres gardés oubliés ; `m1` en minuscule ; sinon « vérifie la salle, chaque nombre, puis l'addition » |
 
-### Essai à blanc des indices (à confirmer par un essai réel)
+## Jusqu'où les réponses sont protégées
 
-Ce qu'un·e élève moyen·ne de première, en groupe, devrait faire, et ce qui fait douter :
+L'enseignant fait ouvrir l'inspecteur : la console doit être vide de secrets.
 
-- **Faux TD** : sans indice. Doute : la question 3 (débit) en 1 min 30 ; le coup de pouce l'explique.
-- **Couleur** : l'idée de l'inspecteur viendra rarement seule ; la trace invisible de la bascule (« Clic droit, Inspecter ») et l'indice 1 devraient suffire à un groupe sur deux, l'indice 2 aux autres. La conversion décimal → hexadécimal : indice 3 pour les fragiles. **Doute fort** : sur certains ordinateurs de lycée, l'inspecteur est bloqué (F12 désactivé) ; dans Chromium, un Maj + clic sur la pastille de couleur l'affiche directement en hexadécimal (un raccourci, mais il faut l'avoir trouvé).
-- **Mains** : indice 1 ou 2. La photo « 1 » (le pouce seul) et une autre photo légendée mettent sur la piste ; l'indice 2 donne les poids. Doute : un groupe qui lit de droite à gauche ; le retour « autre sens » le corrige.
-- **Fresque** : indice 1 ou 2 ; c'est mécanique une fois l'idée des paquets de 4 bits. Doute : le temps pour 5 ou 6 lignes avec 3 groupes (20 à 24 chiffres).
-- **Déluge** : l'idée « table ASCII » vient de la fresque (41 = A) pour beaucoup ; l'indice 2 la nomme. Le groupe de l'« É » aura besoin de l'indice 2 (« As-tu remarqué l'accent ? »), voire de l'exemple. Doute : l'espace (`20`) et la virgule (`2C`) demandent la vraie table ; le groupe qui a des octets en binaire a une étape de plus.
-- **Position (octets)** : indice 2 pour le groupe qui a `11110100` ; les autres sans indice. **Position (assemblage)** : indice 1 ou 2 ; la phrase du déluge est lue au tableau.
-- **Boîtier** : la difficulté est l'organisation (réunir les 8 nombres, écrits dans trois bases) plus que le calcul ; l'indice 1 la pointe. Doute : 7 minutes est juste si la classe ne s'organise pas ; c'est là que tu peux aider (une personne au tableau).
-
-Minutage total visé : 40 minutes pour une classe moyenne ; si une classe fragile prend du retard, la prolongation et « Valider à la main » évitent de bloquer.
+- **La page des postes ne laisse rien dans `window`** : le socle, le jeu et ses données sont pris par `eleve.js` puis retirés (`Escape`, `Binaire`, `ESCAPE_BINAIRE_DONNEES`) ; ils ne vivent plus qu'en portée fermée. Un test parcourt tout ce qui est atteignable depuis `window` et la mémoire du poste : aucune réponse, aucune clé finale, aucun code de passage.
+- **Les codes de passage, en direct**, viennent d'un secret tiré sur l'écran de l'enseignant·e, qui ne le quitte jamais ; les postes ne reçoivent que leur empreinte lente (PBKDF2, 600 000 tours) : vérifier un code tapé prend une fraction de seconde, essayer les 331 776 codes possibles plusieurs heures sur un ordinateur de la salle.
+- **Ce qu'un·e élève malin·e peut encore faire** : mettre un point d'arrêt dans le débogueur et lire les valeurs de son groupe ; lire le code du jeu (dépôt public) et recalculer ses valeurs, celles des autres groupes et la clé finale à partir du code de partie ; **sans réseau**, recalculer les codes de passage et les reçus (le poste doit les vérifier sans rien recevoir : c'est la limite) ; avec un ordinateur puissant (carte graphique), retrouver un code « en direct » depuis son empreinte. Tout cela demande de savoir programmer ; en direct, ce qu'un poste fait hors du lien ne compte pas sur ton écran, qui reste juge (et tu peux retirer un groupe).
 
 ## Les réponses
 
-- **Fixes** : dans `source/calculer.py` (le dépôt est public : un·e élève qui le trouve les a ; la page, elle, ne les montre pas). `python3 -I source/calculer.py` vérifie tout et écrit `donnees.js` (fresque, octets du déluge et de la position, coffre chiffré).
+- **Fixes** : dans `source/calculer.py` (le dépôt est public : un·e élève qui le trouve les a ; la page, elle, ne les montre pas). `python3 -I source/calculer.py` vérifie tout et écrit `donnees.js` (fresque, octets du déluge et de la position, coffre chiffré) ; cette écriture chiffre le coffre et demande la bibliothèque `cryptography` (`pip install cryptography`), les autres usages non.
+- **La règle R25** : `python3 -I source/calculer.py --r25 2000`.
 - **Par groupe** : `python3 -I source/calculer.py --code KTRB --groupes 8` imprime les réponses de chaque groupe et la clé finale (jumeau exact du générateur de `jeu.js`, vérifié par les tests).
 
 ## Les fichiers

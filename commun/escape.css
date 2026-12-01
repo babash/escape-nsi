@@ -174,3 +174,8 @@
   .ex-octet .ap-label { grid-column: 1 / -1; }
   .ex-table th, .ex-table td { padding: 4px 6px; }
 }
+/* suite 4 de la Critique : à 320 px, le tableau des huit octets tient sans défilement interne */
+@media (max-width: 480px) {
+  .ex-table th, .ex-table td { padding: 3px 4px; font-size: .9rem; }
+  .ex-table code { font-size: 1rem; }
+}

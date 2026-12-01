@@ -14,11 +14,13 @@ Escape NSI fait partie des [Ressources NSI et SNT](https://babash.github.io/Baba
 
 ## Une partie en trois étapes
 
-1. **Tu** ouvres [l'écran de l'enseignant·e](https://babash.github.io/escape-nsi/binaire/enseignant.html) sur ton ordinateur (pas au vidéoprojecteur au début : le jeu commence comme un TD). Tu choisis le nombre de groupes (un groupe = un poste), la durée du jeu (40 minutes par défaut) et le lien entre les postes : en direct par le réseau, ou sans réseau. Un code apparaît, par exemple `KTRB-8`, avec un lien et un QR code.
+1. **Tu** ouvres [l'écran de l'enseignant·e](https://babash.github.io/escape-nsi/binaire/enseignant.html) sur ton ordinateur (pas au vidéoprojecteur au début : le jeu commence comme un TD). Tu choisis le nombre de groupes (un groupe = un poste), la durée du jeu (50 minutes par défaut, sur une séance de 55) et le lien entre les postes : en direct par le réseau, ou sans réseau. Un code apparaît, par exemple `KTRB-8`, avec un lien et un QR code.
 2. **Les groupes** ouvrent le lien sur leur poste, entrent le code et leur numéro de groupe, et font un TD banal sur les bits, les octets et les préfixes. Tu lances la partie : quand tous les groupes ont fini le TD (ou après 4 minutes), toutes les pages se dérèglent en même temps et le Margouillat s'incruste. Le compte à rebours de la classe apparaît alors.
 3. **Six verrous** : la couleur (lue dans l'inspecteur du navigateur), les mains (le binaire sur les doigts), la fresque (une image en hexadécimal, une bande par groupe), le déluge (un message en octets, ASCII et UTF-8), la position (huit octets, un nombre négatif en complément à deux), le boîtier (une addition binaire avec les nombres gardés par tous les groupes). Les trois verrous de classe ne s'ouvrent que quand tous les groupes ont rendu leur morceau.
 
-Pendant la partie, ton écran montre où en est chaque groupe (par numéro, jamais de classement), le chrono de la classe (+ 1 min, + 5 min, pause), et te permet de **valider à la main** l'étape d'un poste en panne ou de **retirer un groupe** (ses morceaux passent aux groupes qui ont fini). À zéro : **prolongation**, rien n'explose, la classe finit.
+Pendant la partie, ton écran montre où en est chaque groupe (par numéro, jamais de classement), le chrono de la classe (+ 1 min, + 5 min, pause), et te permet de **valider à la main** l'étape d'un poste en panne ou de **retirer un groupe** (ses morceaux passent aux groupes qui ont fini). À zéro : **prolongation**, rien n'explose, la classe finit. **Projeté**, il ne montre que le chrono et l'avancement de la classe, sans numéro de groupe ni notion à trouver.
+
+**Tout est permis pendant le jeu** : calculatrice, convertisseurs en ligne, recherche. Les énigmes ne se réduisent pas à une conversion : il faut avoir l'idée et s'organiser.
 
 Tu veux d'abord essayer seul·e ? [L'écran de l'enseignant·e en mode démo](https://babash.github.io/escape-nsi/binaire/enseignant.html?demo) : la partie passe entre les onglets de ton navigateur (ouvre chaque groupe avec le lien `binaire/?s=CODE&g=1&demo`, `&g=2`…).
 
@@ -26,7 +28,8 @@ Tu veux d'abord essayer seul·e ? [L'écran de l'enseignant·e en mode démo](ht
 
 - **Toute la classe travaille** : des valeurs différentes pour chaque groupe ; trois verrous qui demandent le morceau de chaque groupe ; une clé finale qui additionne un nombre gardé par chaque groupe.
 - **Les élèves ont les idées** : le jeu ne donne ni table ASCII ni mode d'emploi. Les indices sont cachés dans la page : une couleur à lire dans l'inspecteur, un commentaire dans le code, un texte invisible.
-- **Jamais la solution** (choix de l'enseignant pour ce jeu) : trois indices par verrou, de plus en plus précis, qui s'ouvrent après un premier essai : attirer l'œil, nommer l'outil, puis un exemple résolu sur d'autres valeurs. Le filet, c'est l'entraide (un groupe qui a fini voit qui cherche encore) et la validation à la main.
+- **Jamais la solution** (choix de l'enseignant pour ce jeu) : trois indices par verrou, de plus en plus précis, un de plus par essai faux : attirer l'œil, nommer l'outil, puis un exemple résolu sur d'autres valeurs, qui n'est jamais la réponse d'un groupe de la partie (R25). Les messages ne disent que l'état vrai (R26) ; une réponse juste écrite dans une autre base ou une autre casse le sait (R27). Le filet, c'est l'entraide (un groupe qui a fini voit qui cherche encore) et la validation à la main.
+- **Rien d'utile dans la console** : la page ne laisse aucun objet du jeu dans `window` ; en direct, les codes de passage viennent d'un secret de ton écran (limites : [binaire/LISEZMOI.md](binaire/LISEZMOI.md)).
 - **Robuste** : l'avancement de chaque poste est gardé dans son navigateur (rechargement, coupure) ; un groupe reprend sur un autre ordinateur avec le même code et son numéro ; sans réseau entre les postes, les groupes te dictent un **reçu** et tu donnes des **codes de passage**.
 
 Le mode d'emploi complet, le déroulé minute par minute et les réponses : [binaire/LISEZMOI.md](binaire/LISEZMOI.md).
@@ -47,10 +50,10 @@ Le détail : [commun/LISEZMOI.md](commun/LISEZMOI.md), « Ce qui circule ».
 | `commun/` | **le socle commun**, réutilisable par les prochains jeux : lien en direct, postes et reprise, arbitre de la partie, écran de l'enseignant·e, échelle d'aide, répartition des morceaux, coffres chiffrés ; mode d'emploi : [commun/LISEZMOI.md](commun/LISEZMOI.md) |
 | `commun/site/` | copie locale des feuilles du site (repli si le site ne répond pas) et copie minimale des styles des TD en ligne |
 | `binaire/` | « Le Margouillat a parlé » ; `binaire/source/calculer.py` calcule toutes les valeurs et réponses |
-| `tests/` | les parties jouées dans Chromium (3 groupes, 8 groupes avec pannes, sans réseau) |
+| `tests/` | les parties jouées dans Chromium (3 groupes, 8 groupes avec pannes, sans réseau), le jumeau du générateur et la règle R25 sur 1 500 codes |
 
 **Essayer en local, en une commande** : `python3 lancer-en-local.py` à la racine, puis `http://localhost:8000/binaire/enseignant.html?demo` (et un onglet par groupe : `http://localhost:8000/binaire/?s=CODE&g=1&demo`).
-**Les tests** : `python3 -I -B tests/test_parcours.py --site CHEMIN_DU_SITE` (Playwright et Chromium ; aucune requête ne sort).
+**Les tests** : `python3 -I -B tests/test_parcours.py --site CHEMIN_DU_SITE` (Playwright et Chromium ; aucune requête ne sort). Réécrire `binaire/donnees.js` (`python3 -I binaire/source/calculer.py`) demande la bibliothèque `cryptography`.
 
 ## Activer la publication (GitHub Pages), une seule fois
 

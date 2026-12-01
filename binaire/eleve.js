@@ -304,7 +304,7 @@
     const mode = $('ex-mode');
     mode.textContent = P.mode === 'demo' ? 'Démo' : P.sansReseau() ? 'Sans réseau' : P.enDirect() && P.hoteVu ? 'En direct' : 'Connexion…';
     const ch = $('ex-chrono'), r = P.reste();
-    if (r === null) { ch.textContent = P.sansReseau() ? 'Le temps est sur l’écran de ton enseignant·e' : '--:--'; ch.classList.remove('ex-prolongation'); }
+    if (r === null) { ch.textContent = P.sansReseau() ? 'Temps : écran de l’enseignant·e' : '--:--'; ch.classList.remove('ex-prolongation'); }
     else if (r >= 0) { ch.textContent = 'Compte à rebours : ' + E.formatTemps(r); ch.classList.remove('ex-prolongation'); }
     else { ch.textContent = 'Prolongation : +' + E.formatTemps(-r); ch.classList.add('ex-prolongation'); }
     const v = $('ex-verrous'); v.replaceChildren();
