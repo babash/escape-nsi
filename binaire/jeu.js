@@ -38,13 +38,14 @@
   const PREFIXES = [['Go', 'Mo'], ['Mo', 'ko'], ['To', 'Go']];
   const DEBITS = [8, 16, 24, 32, 40];
   const BASES_GARDE = ['hexadécimal', 'binaire', 'décimal'];
-  // jamais le majeur seul (4, ni 5 avec le pouce) : un geste grossier, hors de question sur une photo
-  const UN_DOIGT = [1, 2, 8];
+  // Les mains : jamais UN SEUL des quatre doigts longs levé (avec ou sans le pouce) : un doigt seul,
+  // quel qu'il soit, se lit comme un geste grossier (décision du 1/12). Le pouce seul est permis.
+  J.mainPermise = (v) => { let n = 0; for (let k = 1; k < 5; k++) n += (v >> k) & 1; return n !== 1; };
 
-  // les nombres des mains : tous différents dans la classe (6 à 31 : ni 4 ni 5, le majeur seul)
+  // les nombres des mains : tous différents dans la classe (6 à 31, mains permises : 22 valeurs)
   J.classe = function (lettres, G) {
     const r = E.hasard(E.graine('binaire|' + lettres + '|classe'));
-    const c = []; for (let k = 6; k <= 31; k++) c.push(k);
+    const c = []; for (let k = 6; k <= 31; k++) if (J.mainPermise(k)) c.push(k);
     for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
     return c.slice(0, G);
   };
@@ -59,9 +60,9 @@
     v.td3 = { debit: d, taille: d / 8 * t, reponse: t };
     const rouge = ent(0, 60), vert = ent(90, 140), bleu = ent(20, 90);
     v.couleur = { rgb: [rouge, vert, bleu], reponse: '#' + [rouge, vert, bleu].map(x => x.toString(16).toUpperCase().padStart(2, '0')).join('') };
-    const nombre = J.classe(lettres, G)[g - 1], e1 = UN_DOIGT[ent(0, 2)];
+    const nombre = J.classe(lettres, G)[g - 1], e1 = 1;
     let e2;
-    for (;;) { e2 = ent(3, 30); if (e2 !== nombre && (e2 & (e2 - 1)) && e2 !== e1 && e2 !== 5) break; }
+    for (;;) { e2 = ent(3, 30); if (e2 !== nombre && e2 !== e1 && J.mainPermise(e2)) break; }
     v.mains = { exemples: [e1, e2], reponse: nombre, manche: ent(0, 2), angle: ent(-8, 8) };
     v.garde = { nombre, base: BASES_GARDE[(g - 1) % 3] };
     return v;

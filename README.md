@@ -49,7 +49,7 @@ Le détail : [commun/LISEZMOI.md](commun/LISEZMOI.md), « Ce qui circule ».
 | `binaire/` | « Le Margouillat a parlé » ; `binaire/source/calculer.py` calcule toutes les valeurs et réponses |
 | `tests/` | les parties jouées dans Chromium (3 groupes, 8 groupes avec pannes, sans réseau) |
 
-**Essayer en local** : `python3 -m http.server` à la racine, puis `http://localhost:8000/binaire/enseignant.html?demo`.
+**Essayer en local, en une commande** : `python3 lancer-en-local.py` à la racine, puis `http://localhost:8000/binaire/enseignant.html?demo` (et un onglet par groupe : `http://localhost:8000/binaire/?s=CODE&g=1&demo`).
 **Les tests** : `python3 -I -B tests/test_parcours.py --site CHEMIN_DU_SITE` (Playwright et Chromium ; aucune requête ne sort).
 
 ## Activer la publication (GitHub Pages), une seule fois

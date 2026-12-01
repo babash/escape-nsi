@@ -163,14 +163,19 @@ def ent(r, lo, hi):
 PREFIXES = [('Go', 'Mo'), ('Mo', 'ko'), ('To', 'Go')]
 DEBITS = [8, 16, 24, 32, 40]
 BASES_GARDE = ['hexadécimal', 'binaire', 'décimal']
-# jamais le majeur seul (4, ni 5 avec le pouce) : un geste grossier, hors de question sur une photo
-UN_DOIGT = [1, 2, 8]
+# Les mains : jamais UN SEUL des quatre doigts longs levé (avec ou sans le pouce) : un doigt seul,
+# quel qu'il soit, se lit comme un geste grossier (décision du 1/12). Le pouce seul est permis.
+def main_permise(v):
+    return bin(v >> 1).count('1') != 1
+
+
+PERMIS = [v for v in range(32) if main_permise(v)]
 
 
 def valeurs_classe(code, groupes):
     """Les valeurs qui dépendent de toute la classe : les nombres des mains (tous différents)."""
     r = hasard(graine(f'binaire|{code}|classe'))
-    candidats = list(range(6, 32))                         # 6 à 31 (ni 4 ni 5 : le majeur seul)
+    candidats = [v for v in PERMIS if v >= 6]              # au moins deux doigts longs, ou trois, ou quatre
     for i in range(len(candidats) - 1, 0, -1):             # mélange de Fisher-Yates
         j = int(r() * (i + 1))
         candidats[i], candidats[j] = candidats[j], candidats[i]
@@ -195,10 +200,10 @@ def valeurs_groupe(code, groupes, g):
     v['couleur'] = {'rgb': [rouge, vert, bleu], 'reponse': f'#{rouge:02X}{vert:02X}{bleu:02X}'}
     # les mains
     nombre = valeurs_classe(code, groupes)[g - 1]
-    e1 = UN_DOIGT[ent(r, 0, 2)]
+    e1 = 1                                                 # la première photo : le pouce seul, légendé 1
     while True:
         e2 = ent(r, 3, 30)
-        if e2 != nombre and e2 & (e2 - 1) and e2 != e1 and e2 != 5:
+        if e2 != nombre and e2 != e1 and main_permise(e2):
             break
     v['mains'] = {'exemples': [e1, e2], 'reponse': nombre, 'manche': ent(r, 0, 2), 'angle': ent(r, -8, 8)}
     v['garde'] = {'nombre': nombre, 'base': BASES_GARDE[(g - 1) % 3]}

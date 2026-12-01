@@ -42,7 +42,9 @@
 @media (min-width: 1000px) { .ex-grille { grid-template-columns: minmax(0, 1fr) 19rem; } }
 .ex-scene { min-width: 0; outline: none; }
 .ex-scene { display: grid; gap: 14px; align-content: start; }
-.ex-scene-corps { display: grid; gap: 14px; justify-items: stretch; }
+.ex-scene-corps { display: grid; gap: 14px; justify-items: stretch; min-width: 0; }
+.ex-scene-corps > * { min-width: 0; }
+.ex-table-cadre { overflow-x: auto; max-width: 100%; }
 .ex-scene-corps > .ex-photo-marg, .ex-scene-corps > .ex-plan, .ex-scene-corps > .ap-bt, .ex-scene-corps > .ex-boitier-dessin, .ex-scene-corps > .ex-fresque { justify-self: start; }
 .ex-scene-tete .ap-signal { margin: 0 0 4px; color: var(--td-encre-douce); }
 .ex-cote { display: flex; flex-direction: column; gap: 12px; }
@@ -70,8 +72,8 @@
 @media (prefers-reduced-motion: reduce) { .ex-msg-grand .ex-msg-texte p { animation: none; } }
 
 /* ── Répondre, se tromper, demander un indice ── */
-.ex-bloc { display: grid; gap: 14px; }
-.ex-reponse { display: grid; gap: 10px; }
+.ex-bloc { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.ex-reponse { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
 .ex-champ { max-width: 28rem; }
 .ex-deux { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); max-width: 30rem; }
 .ex-retour:empty { display: none; }
@@ -151,3 +153,17 @@
 
 /* le texte des codes (lisible au fond de la classe) */
 .ex-passage .ap-champ { font-size: 1.1rem; }
+
+/* petits écrans : la barre du haut passe sur deux lignes, la grille de pixels se resserre */
+@media (max-width: 640px) {
+  .ex-page .ap-barre { flex-wrap: wrap; row-gap: 6px; }
+  .ex-page .ap-barre .ap-espace { display: none; }
+  .ex-page .ap-lieu { flex: 1 1 100%; order: 5; }
+  .ex-chrono { font-size: 1.05rem; }
+  .ex-pixel { width: 17px; height: 22px; }
+  .ex-pixel.ex-sep { margin-right: 3px; }
+  .ex-rangee-tete { min-width: 0; }
+  .ex-octet { grid-template-columns: auto auto 1fr; }
+  .ex-octet .ap-label { grid-column: 1 / -1; }
+  .ex-table th, .ex-table td { padding: 4px 6px; }
+}

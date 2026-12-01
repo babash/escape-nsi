@@ -455,7 +455,7 @@
       cle: 'mains', champs: [champ('rep-mains', 'Le nombre de la troisième photo (en décimal)', { inputmode: 'numeric', maxlength: '6' })],
       aides: [
         'Sur la photo légendée ' + e2 + ', compte les doigts levés : il n’y en a pas ' + e2 + '. Chaque doigt ne vaut donc pas 1.',
-        'Un doigt levé = 1, un doigt baissé = 0 : une main, c’est 5 bits. Sur la photo légendée ' + e1 + ', un seul doigt est levé : son poids est ' + e1 + '. Les poids des autres doigts suivent : 1, 2, 4, 8, 16.',
+        'Un doigt levé = 1, un doigt baissé = 0 : une main, c’est 5 bits. Sur la photo légendée 1, seul le pouce est levé : il vaut 1. Les autres doigts valent 2, 4, 8 et 16, de l’index à l’auriculaire.',
         'Un exemple, sur une autre main. De gauche à droite (de l’auriculaire au pouce) : baissé, levé, baissé, levé, levé. En binaire : <code>01011</code> = 8 + 2 + 1 = 11.',
       ],
       juger() {
@@ -644,7 +644,7 @@
     if (reprise) z.append(el('p', { class: 'ap-message' }, 'Ce poste n’a pas encore ouvert le coffre de la position. Retape la position trouvée par la classe.'));
     z.append(msg('Les huit octets sont là, en décimal. Assemblez la position. Le déluge a dit comment.'));
     const ligne = (nom, a) => el('tr', {}, el('th', { scope: 'row' }, nom), ...a.map(v => el('td', {}, el('code', {}, String(v).replace('-', '−')))));
-    z.append(el('table', { class: 'ex-table' }, el('thead', {}, el('tr', {}, el('td', {}), ...[1, 2, 3, 4].map(k => el('th', { scope: 'col' }, 'Octet ' + k)))), el('tbody', {}, ligne('Latitude', vals.slice(0, 4)), ligne('Longitude', vals.slice(4)))));
+    z.append(el('div', { class: 'ex-table-cadre' }, el('table', { class: 'ex-table' }, el('thead', {}, el('tr', {}, el('td', {}), ...[1, 2, 3, 4].map(k => el('th', { scope: 'col' }, 'Octet ' + k)))), el('tbody', {}, ligne('Latitude', vals.slice(0, 4)), ligne('Longitude', vals.slice(4))))));
     const lire = (t) => { const s = normaliser(t).replace(/[−–]/g, '-').replace(',', '.'); return /^-?\d{1,3}(\.\d+)?$/.test(s) ? s : null; };
     z.append(blocReponse({
       cle: 'coffre', bouton: 'Ouvrir le coffre',
