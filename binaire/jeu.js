@@ -70,8 +70,8 @@
     v.td2 = { b, reponse: b * 8 };
     const d = DEBITS[ent(0, DEBITS.length - 1)], t = ent(3, 12);
     v.td3 = { debit: d, taille: d / 8 * t, reponse: t };
-    // rouge de 16 à 60 : aucun exemple d'une composante plus petite que 16 (« 9 → 09 ») n'est la composante d'un groupe (R25, R29)
-    const rouge = ent(16, 60), vert = ent(90, 140), bleu = ent(20, 90);
+    // rouge de 0 à 60 sauf 9, la valeur de l'exemple « 9 → 09 » (R25, R29) : des groupes rencontrent le zéro de tête
+    const r0 = ent(0, 59), rouge = r0 >= 9 ? r0 + 1 : r0, vert = ent(90, 140), bleu = ent(20, 90);
     v.couleur = { rgb: [rouge, vert, bleu], reponse: '#' + [rouge, vert, bleu].map(x => x.toString(16).toUpperCase().padStart(2, '0')).join('') };
     // la seconde photo légendée : une main permise qui n'est la réponse d'AUCUN groupe de la partie (R25)
     const reponses = J.classe(lettres, G), nombre = reponses[g - 1], e1 = 1;
@@ -128,6 +128,20 @@
     return msgs.length === 1 ? msgs[0] : msgs.length ? null : undefined;
   };
 
+  /* Les mains (verrou 2) : les erreurs courantes et la valeur qu'elles donnent, pour la réponse x (R28).
+     Une même valeur peut avoir deux causes (pour 25 : « 19 » est la lecture à l'envers ET 25 en hexadécimal) :
+     J.diagnostic ne tranche alors pas. */
+  J.causesMain = function (x) {
+    const NB = String.fromCharCode(0x202F);
+    let compte = 0, inverse = 0; for (let k = 0; k < 5; k++) { compte += (x >> k) & 1; inverse |= ((x >> k) & 1) << (4 - k); }
+    const c = [{ val: compte, msg: 'Tu as compté les doigts levés. Regarde les légendes : elles ne comptent pas comme ça.' },
+      { val: inverse, msg: 'Tu lis les doigts dans l’autre sens. Quel doigt compte pour 1' + NB + '? Regarde les photos légendées.' },
+      { val: Number(x.toString(2)), msg: 'C’est le bon nombre… en binaire. La serrure le veut en décimal.' }];
+    const h = x.toString(16);
+    if (/^\d+$/.test(h) && Number(h) !== x) c.push({ val: Number(h), msg: 'C’est le bon nombre… en hexadécimal. La serrure le veut en décimal.' });
+    return c;
+  };
+
   /* Le boîtier (verrou 6) : le retour pour une clé fausse v (un entier), sans jamais affirmer une cause qu'il
      n'a pas vérifiée (R27, R28). Les erreurs courantes d'une addition de nombres écrits dans trois bases :
      une retenue oubliée ou en trop (± une puissance de 2), un nombre hexadécimal lu comme un décimal,
@@ -142,7 +156,7 @@
       autres.add(x);                                               // un nombre gardé oublié
       if (bases[i] !== 'décimal' && /^\d+$/.test(textes[i])) autres.add(x - Number(textes[i]));   // lu comme un décimal
     });
-    if (d === salle && !autres.has(d)) return 'Ta clé est trop petite : il manque exactement les deux octets de la salle. Les as-tu ajoutés' + NB + '?';
+    if (d === salle && !autres.has(d)) return 'Ta clé est trop petite : il manque exactement la valeur des deux octets de la salle. Les as-tu ajoutés' + NB + '?';
     if (d > 0) return 'Ta clé est trop petite. Vérifie le nombre de chaque groupe, les deux octets de la salle, puis tes conversions et tes retenues.';
     if (d === -32) return 'Ta clé est trop grande. As-tu écrit la salle en minuscules (m et M n’ont pas le même octet)' + NB + '? Sinon, vérifie tes retenues.';
     return 'Ta clé est trop grande. Vérifie les deux octets de la salle, le nombre de chaque groupe (converti dans la même base), puis tes retenues.';

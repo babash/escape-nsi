@@ -208,7 +208,9 @@ def valeurs_groupe(code, groupes, g):
     t = ent(r, 3, 12)
     v['td3'] = {'debit': d, 'taille': d // 8 * t, 'reponse': t}
     # la couleur (des verts assez foncés : 3:1 au moins sur fond blanc)
-    rouge, vert, bleu = ent(r, 16, 60), ent(r, 90, 140), ent(r, 20, 90)
+    r0 = ent(r, 0, 59)
+    rouge = r0 + 1 if r0 >= 9 else r0                    # 0 à 60, sauf 9 : la valeur de l'exemple « 9 → 09 » (R25)
+    vert, bleu = ent(r, 90, 140), ent(r, 20, 90)
     v['couleur'] = {'rgb': [rouge, vert, bleu], 'reponse': f'#{rouge:02X}{vert:02X}{bleu:02X}'}
     # les mains ; la seconde photo légendée n'est la réponse d'aucun groupe de la partie (R25)
     reponses = valeurs_classe(code, groupes)

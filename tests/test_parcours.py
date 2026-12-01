@@ -240,14 +240,14 @@ def r29(table, quoi):
                 m = re.fullmatch(r'#([0-9A-F]{6})', tok)
                 if m:
                     r_, v_, b_ = (int(m.group(1)[i:i + 2], 16) for i in (0, 2, 4))
-                    if 16 <= r_ <= 60 or 90 <= v_ <= 140 or 20 <= b_ <= 90:
+                    if (r_ <= 60 and r_ != 9) or 90 <= v_ <= 140 or 20 <= b_ <= 90:
                         fautes.append(f'couleur : {tok} a une composante possible')
         for tok in re.findall(r'\b([0-9A-F]{2}) donne', t):
             if tok in octets:
                 fautes.append(f'{n["ou"]} : l\u2019octet {tok} (retour) est celui d\u2019un morceau')
         if n['ou'] == 'La couleur':
             for a, b in re.findall(r'(\d+) → (0\d)', t) + re.findall(r'(\d+) = [^→]*→ (\w\w)', t):
-                if 16 <= int(a) <= 140:
+                if (int(a) <= 60 and int(a) != 9) or 90 <= int(a) <= 140 or 20 <= int(a) <= 90:
                     fautes.append(f'couleur : la composante {a} est possible')
         if n['ou'] == 'Les mains':
             for x in re.findall(r'(?<![\d])(\d{1,2})(?![\d])', t_sans):
@@ -449,7 +449,7 @@ def scenario_J(pw, srv, args):
           const r = J.retourCle(v, att, gardes, gs.map(x => x.texte), gs.map(x => x.base), salle);
           if (r === true) { fautes.push(code + '-' + G + ' ' + cause + ' : acceptée'); continue; }
           if (/Il manque|nombre gardé|nombres gardés/.test(r)) fautes.push(code + '-' + G + ' ' + cause + ' : ' + r);
-          if (/il manque exactement les deux octets de la salle/.test(r)) { compte.salleDite++; if (cause !== 'salle oubliée') fautes.push(code + '-' + G + ' ' + cause + ' : dit la salle'); }
+          if (/il manque exactement la valeur des deux octets de la salle/.test(r)) { compte.salleDite++; if (cause !== 'salle oubliée') fautes.push(code + '-' + G + ' ' + cause + ' : dit la salle'); }
           if (cause === 'salle oubliée') compte.salleVraie++;
           if (/minuscules/.test(r) && v - att !== 32) fautes.push(code + '-' + G + ' ' + cause + ' : parle des minuscules');
         }
@@ -458,6 +458,14 @@ def scenario_J(pw, srv, args):
     print(f'     (« il manque la salle » dit {r28["compte"]["salleDite"]} fois sur {r28["compte"]["salleVraie"]} salles vraiment oubliées)')
     diag = pg.evaluate("[window.Binaire.diagnostic(3, [{val: 3, msg: 'a'}, {val: 3, msg: 'b'}]), window.Binaire.diagnostic(3, [{val: 3, msg: 'a'}, {val: 4, msg: 'b'}]), window.Binaire.diagnostic(5, [{val: 3, msg: 'a'}])]")
     ok(diag == [None, 'a', None], 'R28 : deux causes pour la même valeur → aucun retour qui tranche')
+    # R28, verrou 2 : pour toutes les mains permises, chercher les réponses fausses que deux causes expliquent
+    coll = pg.evaluate("""() => { const J = window.Binaire, r = [];
+      for (let x = 6; x <= 31; x++) { if (!J.mainPermise(x) || x === J.MAIN_EXEMPLE) continue;
+        const cs = J.causesMain(x), vals = [...new Set(cs.map(c => c.val))];
+        for (const v of vals) { const m = new Set(cs.filter(c => c.val === v).map(c => c.msg)); if (m.size > 1) r.push({ x, v, tranche: J.diagnostic(v, cs) !== null }); } }
+      return r; }""")
+    print('     verrou 2, réponses fausses à deux causes :', ', '.join(f"{c['v']} pour {c['x']}" for c in coll) or 'aucune')
+    ok(coll and not any(c['tranche'] for c in coll), f'R28, verrou 2 : {len(coll)} réponses fausses à deux causes (dont 19 pour 25), aucune ne reçoit un retour qui tranche')
     msg = pg.evaluate("window.Binaire.DON.deluge.map(o => new TextDecoder().decode(Uint8Array.from(o.map(h => parseInt(h, 16))))).join('')")
     ok(msg == CALC.MESSAGE, 'donnees.js : le message du déluge est celui de calculer.py')
     b.close()
@@ -660,7 +668,7 @@ def scenario_A(pw, srv, args):
     for essai, attendu_txt, quoi in (
             (str(cle), 'en décimal', 'la bonne somme en décimal'),
             (format(cle, 'X'), 'en hexadécimal', 'la bonne somme en hexadécimal (R27)'),
-            (format(cle - 126, 'b'), 'les deux octets de la salle', 'sans la salle'),
+            (format(cle - 126, 'b'), 'la valeur des deux octets de la salle', 'sans la salle'),
             (format(cle - gardes[0] - gardes[2], 'b'), 'trop petite. Vérifie le nombre de chaque groupe', 'deux nombres gardés oubliés : ne tranche pas'),
             (format(cle - 32, 'b'), 'trop petite. Vérifie le nombre de chaque groupe', 'une retenue oubliée (−32) : ne tranche pas (N1)'),
             (format(cle - 64, 'b'), 'trop petite. Vérifie le nombre de chaque groupe', 'une retenue oubliée (−64) (N1)'),

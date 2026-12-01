@@ -511,10 +511,7 @@
         if (/^(0B)?[01]{2,5}$/.test(t) && parseInt(t.replace(/^0B/, ''), 2) === x) return 'C’est le bon nombre… en binaire. La serrure le veut en décimal.';
         if (/^(0X)?[0-9A-F]{1,2}$/.test(t) && /[A-F]|^0X/.test(t) && parseInt(t.replace(/^0X/, ''), 16) === x) return 'C’est le bon nombre… en hexadécimal. La serrure le veut en décimal.';
         if (Number.isNaN(n)) return 'Écris un nombre en décimal.';
-        let compte = 0, inverse = 0; for (let k = 0; k < 5; k++) { compte += (x >> k) & 1; inverse |= ((x >> k) & 1) << (4 - k); }
-        const d = diag(n, [{ val: compte, msg: 'Tu as compté les doigts levés. Regarde les légendes : elles ne comptent pas comme ça.' },
-          { val: inverse, msg: 'Tu lis les doigts dans l’autre sens. Quel doigt compte pour 1' + NB + '? Regarde les photos légendées.' }],
-          'Vérifie quel doigt compte pour 1, puis le poids de chaque doigt : les photos légendées le disent.');
+        const d = diag(n, J.causesMain(x), 'Vérifie quel doigt compte pour 1, puis le poids de chaque doigt (les photos légendées le disent), et écris le nombre en décimal.');
         if (d) return d;
         if (n > 31) return 'Une main, c’est 5 doigts : 5 bits. Le plus grand nombre possible est 31.';
         return null;
