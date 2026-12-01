@@ -839,6 +839,14 @@ def scenario_B(pw, srv, args):
     ok(not re.search(r'ASCII|complément|binaire sur les doigts|UTF', proj), 'projection : aucune idée à trouver n\u2019est écrite (I7)')
     pa.capture(ens, 'enseignant-projection', plein=False)
     ens.click('text=Quitter la projection')
+    # à 8 groupes, les erreurs de retenue au boîtier (N1) : jamais « il manque », jamais « majuscule » affirmé seul
+    cv = table['cle_finale']
+    for ecart, attendu_txt in ((-32, 'trop petite. Vérifie le nombre de chaque groupe'), (-64, 'trop petite. Vérifie le nombre de chaque groupe'),
+                               (-128, 'trop petite. Vérifie le nombre de chaque groupe'), (32, 'Sinon, vérifie tes retenues'), (64, 'trop grande. Vérifie les deux octets')):
+        jouer_cle(pa, postes[5], format(cv + ecart, 'b'))
+        r = postes[5].inner_text('.ex-retour')
+        ok(attendu_txt in r and 'Il manque' not in r, f'8 groupes, boîtier : retenue {ecart:+d} → « {r[:70]}… »')
+    pa.capture(postes[5], 'boitier-retenue-8', plein=False)
     cle = format(table['cle_finale'], 'b')
     for g in actifs:
         jouer_cle(pa, postes[g], cle)

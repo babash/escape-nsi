@@ -179,3 +179,9 @@
   .ex-table th, .ex-table td { padding: 3px 4px; font-size: .9rem; }
   .ex-table code { font-size: 1rem; }
 }
+/* suite 13 : de 641 à 960 px, la barre du haut passe sur deux lignes plutôt que de couper le titre et le groupe */
+@media (min-width: 641px) and (max-width: 960px) {
+  .ex-page .ap-barre { flex-wrap: wrap; row-gap: 6px; }
+  .ex-page .ap-lieu { flex: 1 1 auto; }
+  .ex-page .ap-logo, .ex-page .ap-lieu { white-space: nowrap; overflow: visible; text-overflow: clip; max-width: none; }
+}
