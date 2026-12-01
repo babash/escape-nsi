@@ -191,6 +191,80 @@ def ouvrir_dossier(pa, page):
 def soumettre(pa, page):
     page.click('.ex-reponse button[type=submit]')
     pa.pause(page, 150)
+    noter(page)
+
+
+# R29 : le contrôle R25 porte sur le texte RÉELLEMENT affiché (indices, retours, coups de pouce, légendes)
+CORPUS = []
+NOTER_JS = r"""() => [...document.querySelectorAll('.ex-indice, .ex-retour, .td-aide:not([hidden]), .td-retour-zone, .ex-legende')].map(e => ({
+  ou: (document.querySelector('#ex-scene h1') || {}).textContent || 'TD', genre: e.className, texte: e.innerText,
+  codes: [...e.querySelectorAll('code')].map(c => c.textContent) }))"""
+
+
+def noter(page):
+    try:
+        CORPUS.extend(page.evaluate(NOTER_JS))
+    except Exception:
+        pass
+
+
+def r29(table, quoi):
+    """Chaque octet, ligne, chiffre, couleur et nombre montré en exemple, comparé à tout ce que les groupes doivent trouver."""
+    _, lignes = CALC.fresque()
+    octets = {o for c in CALC.deluge() for o in c} | {f'{o:02X}' for o in CALC.octets_position()} | {'4D', '31'}
+    octets_bin = {format(int(h, 16), '08b') for h in octets}
+    chiffres = set(''.join(lignes))
+    pos = {CALC.signe8(o) for o in CALC.octets_position()}
+    D = table['groupes_detail']
+    mains = {v['mains']['reponse'] for v in D}
+    fautes = []
+    vus = set()
+    for n in CORPUS:
+        cle = (n['ou'], n['texte'])
+        if cle in vus:
+            continue
+        vus.add(cle)
+        t = n['texte'].replace('\u202f', '').replace('\u00a0', ' ').replace('\u2212', '-')
+        # la fresque assemblée (« 41 = A, 42 = B ») est l'indice du jeu, montré à toute la classe : pas un exemple
+        t_sans = re.sub(r'41 = A, 42 = B\. Et 43 ?\?', '', t)
+        for c in n['codes']:
+            for tok in re.split(r'[\s,()]+', c.strip().upper()):
+                if re.fullmatch(r'[0-9A-F]{2}', tok) and tok in octets and not (n['ou'] == 'La couleur'):
+                    fautes.append(f'{n["ou"]} : l\u2019octet {tok} est celui d\u2019un morceau')
+                if re.fullmatch(r'[01]{8}', tok) and tok in octets_bin:
+                    fautes.append(f'{n["ou"]} : l\u2019octet {tok} est celui d\u2019un morceau')
+                if re.fullmatch(r'[0-9A-F]{4}', tok) and not re.fullmatch(r'[01]{4}', tok) and n['ou'] == 'La fresque' and (tok in lignes or set(tok) & chiffres):
+                    fautes.append(f'fresque : {tok} touche une ligne de la fresque')
+                if re.fullmatch(r'[01]{4}', tok) and n['ou'] == 'La fresque' and format(int(tok, 2), 'X') in chiffres:
+                    fautes.append(f'fresque : {tok} est un chiffre de la fresque')
+                m = re.fullmatch(r'#([0-9A-F]{6})', tok)
+                if m:
+                    r_, v_, b_ = (int(m.group(1)[i:i + 2], 16) for i in (0, 2, 4))
+                    if 16 <= r_ <= 60 or 90 <= v_ <= 140 or 20 <= b_ <= 90:
+                        fautes.append(f'couleur : {tok} a une composante possible')
+        for tok in re.findall(r'\b([0-9A-F]{2}) donne', t):
+            if tok in octets:
+                fautes.append(f'{n["ou"]} : l\u2019octet {tok} (retour) est celui d\u2019un morceau')
+        if n['ou'] == 'La couleur':
+            for a, b in re.findall(r'(\d+) → (0\d)', t) + re.findall(r'(\d+) = [^→]*→ (\w\w)', t):
+                if 16 <= int(a) <= 140:
+                    fautes.append(f'couleur : la composante {a} est possible')
+        if n['ou'] == 'Les mains':
+            for x in re.findall(r'(?<![\d])(\d{1,2})(?![\d])', t_sans):
+                if int(x) in mains:
+                    fautes.append(f'mains : {x} est la réponse d\u2019un groupe')
+        if n['ou'] == 'La position' and ('indice' in n['genre'] or 'legende' in n['genre']):
+            for x in re.findall(r'-?\d+', t):
+                if int(x) in pos and len(x.lstrip('-')) <= 3:
+                    fautes.append(f'position : {x} est un octet de la position')
+        if n['ou'] == 'Le boîtier' and 'indice' in n['genre']:
+            hors_code = t_sans
+            for c in n['codes']:
+                hors_code = hors_code.replace(c, ' ')
+            nums = {int(x) for x in re.findall(r'(?<![\w])(\d+)(?![\w])', hors_code)}   # « B7 » est un nom, pas le nombre 7
+            if nums & (mains | {table['cle_finale']}):
+                fautes.append(f'boîtier : {sorted(nums & (mains | {table["cle_finale"]}))}')
+    ok(not fautes, f'R29 ({quoi}) : {len(vus)} textes affichés lus octet par octet, composante par composante : aucun n\u2019est la réponse d\u2019un groupe {sorted(set(fautes))[:4] or ""}')
 
 
 def suivant(pa, page, texte='Verrou suivant'):
@@ -260,6 +334,7 @@ def indices_ouverts(pa, page):
     """Ouvre tous les indices DISPONIBLES (un par essai faux) ; rend leur nombre."""
     while page.is_visible('.ex-bt-indice'):
         page.click('.ex-bt-indice'); pa.pause(page, 60)
+    noter(page)
     return page.locator('.ex-indice').count()
 
 
@@ -356,6 +431,33 @@ def scenario_J(pw, srv, args):
           || JSON.stringify(v.mains.exemples) !== JSON.stringify(ex) || v.garde.base !== base || JSON.stringify(rp) !== JSON.stringify(rep)) r.push(code + '-' + G + ' g' + g);
       } return r; }""", attendu)
     ok(not ecarts, f'jumeaux : {len(attendu)} groupes, la page et calculer.py donnent les mêmes valeurs, exemples et morceaux {ecarts[:3] or ""}')
+    # R28 (N1) : sur beaucoup de parties, le retour du boîtier n'affirme jamais une cause qui n'a pas eu lieu
+    r28 = pg.evaluate("""(codes) => { const J = window.Binaire, fautes = [], compte = { essais: 0, salleDite: 0, salleVraie: 0 };
+      for (const code of codes) for (let G = 3; G <= 16; G++) {
+        const gardes = J.classe(code, G), gs = gardes.map((_, i) => J.ecrireGarde(J.groupe(code, G, i + 1).garde));
+        const salle = 126, att = salle + gardes.reduce((a, b) => a + b, 0);
+        const erreurs = [];
+        for (const k of [1, 2, 4, 8, 16, 32, 64, 128, 256]) { erreurs.push(['retenue oubliée', att - k]); erreurs.push(['retenue en trop', att + k]); }
+        gardes.forEach((x, i) => {
+          erreurs.push(['nombre gardé oublié', att - x]);
+          if (gs[i].base !== 'décimal' && /^\\d+$/.test(gs[i].texte) && Number(gs[i].texte) !== x) erreurs.push([gs[i].base + ' lu comme un décimal', att - x + Number(gs[i].texte)]);
+        });
+        erreurs.push(['salle oubliée', att - salle]);
+        for (const [cause, v] of erreurs) {
+          if (v <= 0) continue;
+          compte.essais++;
+          const r = J.retourCle(v, att, gardes, gs.map(x => x.texte), gs.map(x => x.base), salle);
+          if (r === true) { fautes.push(code + '-' + G + ' ' + cause + ' : acceptée'); continue; }
+          if (/Il manque|nombre gardé|nombres gardés/.test(r)) fautes.push(code + '-' + G + ' ' + cause + ' : ' + r);
+          if (/il manque exactement les deux octets de la salle/.test(r)) { compte.salleDite++; if (cause !== 'salle oubliée') fautes.push(code + '-' + G + ' ' + cause + ' : dit la salle'); }
+          if (cause === 'salle oubliée') compte.salleVraie++;
+          if (/minuscules/.test(r) && v - att !== 32) fautes.push(code + '-' + G + ' ' + cause + ' : parle des minuscules');
+        }
+      } return { fautes, compte }; }""", [''.join(alea.choice(lettres) for _ in range(4)) for _ in range(300)])
+    ok(not r28['fautes'], f'R28 (N1) : {r28["compte"]["essais"]} clés fausses de 4 200 parties (retenues ±1 à ±256, nombre oublié, base mal lue, salle oubliée) : aucun retour n\u2019affirme une cause qui n\u2019a pas eu lieu {r28["fautes"][:3] or ""}')
+    print(f'     (« il manque la salle » dit {r28["compte"]["salleDite"]} fois sur {r28["compte"]["salleVraie"]} salles vraiment oubliées)')
+    diag = pg.evaluate("[window.Binaire.diagnostic(3, [{val: 3, msg: 'a'}, {val: 3, msg: 'b'}]), window.Binaire.diagnostic(3, [{val: 3, msg: 'a'}, {val: 4, msg: 'b'}]), window.Binaire.diagnostic(5, [{val: 3, msg: 'a'}])]")
+    ok(diag == [None, 'a', None], 'R28 : deux causes pour la même valeur → aucun retour qui tranche')
     msg = pg.evaluate("window.Binaire.DON.deluge.map(o => new TextDecoder().decode(Uint8Array.from(o.map(h => parseInt(h, 16))))).join('')")
     ok(msg == CALC.MESSAGE, 'donnees.js : le message du déluge est celui de calculer.py')
     b.close()
@@ -402,6 +504,7 @@ def scenario_A(pw, srv, args):
     p1.fill('#td-r1', str(a * 1024)); p1.click('#q1 .td-principal')
     ok('kibi' in p1.inner_text('#q1'), 'faux TD : ×1024 → retour « kibi »')
     p1.click('#q1 >> text=Un coup de pouce')
+    noter(p1)
     ok(p1.is_visible('#q1 .td-aide >> nth=0') and p1.is_hidden('#q1 >> text=Un autre coup de pouce'), 'faux TD : un coup de pouce par essai faux (I2)')
     ok(str(v1['td1']['reponse']) not in p1.inner_text('#q1').replace('\u202f', '').replace(' ', '').split('Coupdepouce')[-1], 'faux TD : le coup de pouce ne donne pas la réponse (B2)')
     pa.capture(p1, 'td-erreur', plein=False)
@@ -471,10 +574,11 @@ def scenario_A(pw, srv, args):
     t1 = morceaux_de(table, 1)
     ok('Aucun autre groupe' in p1.inner_text('#ex-classe') and 'ouvert pour' not in p1.inner_text('#ex-classe'), 'verrou 3 : « La classe » ne dit pas le verrou ouvert (B3)')
     soumettre(pa, p1)
-    ok('toute blanche' in texte(p1), 'verrou 3 : bande vide → retour')
+    ok('toute blanche' in texte(p1) and p1.is_hidden('.ex-bt-indice'), 'verrou 3 : bande vide → retour, sans compter comme un essai (suite 9)')
     p1.locator('.ex-pixel').first.click(); soumettre(pa, p1)
     ok('pixel' in texte(p1), 'verrou 3 : pixels faux → nombre de pixels à revoir par ligne')
     p1.locator('.ex-pixel').nth(1).click(); soumettre(pa, p1)
+    p1.locator('.ex-pixel').nth(2).click(); soumettre(pa, p1)
     ok(indices_ouverts(pa, p1) == 3, 'verrou 3 : trois essais faux, trois indices')
     ok('9D3B' in p1.inner_text('.ex-aide') and 'D = 13' in p1.inner_text('.ex-aide'), 'verrou 3 : exemples hors de la fresque (D, 9D3B)')
     jouer_fresque(pa, postes[2], sorted(morceaux_de(table, 2)['fresque'].items()))
@@ -483,7 +587,7 @@ def scenario_A(pw, srv, args):
     jouer_fresque(pa, p1, sorted(t1['fresque'].items()))
     pa.attendre(p1, "document.getElementById('ex-scene').innerText.includes('Ton morceau est juste')", quoi='fresque rendue (attente)')
     pa.attendre(p1, "document.getElementById('ex-scene').innerText.includes('a compté ton morceau')", quoi='R26 : « compté » quand l\u2019écran l\u2019a compté')
-    pa.attendre(p1, "document.getElementById('ex-scene').innerText.includes('Cherchent encore')", quoi='liste des groupes qui cherchent')
+    pa.attendre(p1, "document.getElementById('ex-scene').innerText.includes('N\u2019ont pas encore rendu leur morceau')", quoi='liste des groupes qui n\u2019ont pas encore rendu')
     ok('reçu' not in texte(p1).lower(), 'en direct : pas de reçu à dicter')
     pa.capture(p1, 'verrou3-attente')
     pa.capture(ens, 'enseignant-fresque')
@@ -505,7 +609,7 @@ def scenario_A(pw, srv, args):
     ok('majuscule près' in texte(p1) and 'La fresque' not in texte(p1) and 'Ton morceau' not in texte(p1), 'verrou 4 : en minuscules → refusé, retour « à la majuscule près » (B4, R27)')
     p1.query_selector_all('.ex-case')[0].fill('?'); soumettre(pa, p1)
     ok(indices_ouverts(pa, p1) == 3, 'verrou 4 : trois indices')
-    ok('6F 6B 21' in p1.inner_text('.ex-aide') and 'C3 A7' in p1.inner_text('.ex-aide'), 'verrou 4 : exemples hors du message (ok!, ç)')
+    ok('6F 6B 21' in p1.inner_text('.ex-aide') and 'C5 93' in p1.inner_text('.ex-aide') and '4F 4B' not in p1.inner_text('.ex-aide'), 'verrou 4 : exemples hors du message (ok!, œ), plus de « 4F 4B » (N2)')
     pa.capture(p1, 'verrou4-deluge')
     jouer_deluge(pa, p1, car1)
     for g in (2, 3):
@@ -556,12 +660,26 @@ def scenario_A(pw, srv, args):
     for essai, attendu_txt, quoi in (
             (str(cle), 'en décimal', 'la bonne somme en décimal'),
             (format(cle, 'X'), 'en hexadécimal', 'la bonne somme en hexadécimal (R27)'),
-            (format(cle - 126, 'b'), 'nom de la salle', 'sans la salle'),
-            (format(cle - gardes[0] - gardes[2], 'b'), 'Il manque 2 nombres gardés', 'deux nombres gardés oubliés (I6)'),
-            (format(cle + 32, 'b'), 'majuscule', '« m1 » en minuscule (B4)'),
-            (format(cle + 1, 'b'), 'Vérifie les deux octets de la salle', 'une erreur non reconnue : le retour n\u2019affirme rien (I6)')):
+            (format(cle - 126, 'b'), 'les deux octets de la salle', 'sans la salle'),
+            (format(cle - gardes[0] - gardes[2], 'b'), 'trop petite. Vérifie le nombre de chaque groupe', 'deux nombres gardés oubliés : ne tranche pas'),
+            (format(cle - 32, 'b'), 'trop petite. Vérifie le nombre de chaque groupe', 'une retenue oubliée (−32) : ne tranche pas (N1)'),
+            (format(cle - 64, 'b'), 'trop petite. Vérifie le nombre de chaque groupe', 'une retenue oubliée (−64) (N1)'),
+            (format(cle - 128, 'b'), 'trop petite. Vérifie le nombre de chaque groupe', 'une retenue oubliée (−128) (N1)'),
+            (format(cle + 32, 'b'), 'minuscules', 'trop grande de 32 : minuscules OU retenue, les deux dits (N1)'),
+            (format(cle + 64, 'b'), 'trop grande. Vérifie les deux octets', 'une retenue en trop (+64) (N1)'),
+            (format(cle + 1, 'b'), 'trop grande. Vérifie les deux octets', 'une erreur non reconnue : le retour n\u2019affirme rien')):
         p1.fill('#rep-cle', essai); soumettre(pa, p1)
-        ok(attendu_txt in texte(p1) and 'colonne par colonne' not in texte(p1), f'verrou 6 : {quoi} → « {attendu_txt} »')
+        r = p1.inner_text('.ex-retour')
+        ok(attendu_txt in r and 'Il manque' not in r and 'colonne par colonne' not in r, f'verrou 6 : {quoi} → « {attendu_txt} »')
+    # un nombre hexadécimal lu comme un décimal (si un groupe a un nombre gardé en hexadécimal fait de chiffres)
+    for g in range(1, G + 1):
+        gv = valeurs(lettres, G, g)['garde']
+        texte_h = format(gv['nombre'], '02X')
+        if gv['base'] == 'hexadécimal' and texte_h.isdigit() and int(texte_h) != gv['nombre']:
+            p1.fill('#rep-cle', format(cle - gv['nombre'] + int(texte_h), 'b')); soumettre(pa, p1)
+            r = p1.inner_text('.ex-retour')
+            ok('Il manque' not in r and 'trop' in r, f'verrou 6 : le nombre {texte_h} (hexadécimal) lu comme un décimal → « {r[:60]}… »')
+            break
     indices_ouverts(pa, p1)
     ok('= 129 =' in p1.inner_text('.ex-aide'), 'verrou 6 : l\u2019exemple (129) n\u2019est jamais une clé')
     sans_reponse_de_la_partie(p1, table, 'verrou 6')
@@ -586,6 +704,7 @@ def scenario_A(pw, srv, args):
     ok(not any(c in tout for c in codes_direct.values()) and '"pc"' in tout, 'les codes de passage ne passent pas sur le canal : seulement leurs empreintes')
     cli = p1.evaluate('window.__fauxTempsReel.clients')
     ok(cli and cli[0]['apikey'].startswith('sb_publishable_'), 'la clé envoyée est la clé « publishable »')
+    r29(table, 'partie à 3 groupes')
     console_vide(postes[2], [v['couleur']['reponse'] for v in (tous[0], tous[2])] + [format(table['cle_finale'], 'b')] + list(codes_direct.values()), 'console en fin de partie (groupe 2)', stockage=False)
     pa.fermer()
 

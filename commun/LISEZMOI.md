@@ -84,6 +84,8 @@ Jusqu'où cela résiste : un·e élève qui lit le code du jeu (ou pose un point
 - **R25 : aucune valeur d'exemple n'est une réponse.** Une valeur montrée en exemple (indice, coup de pouce, retour, légende d'une photo) est tirée hors des réponses de **tous** les groupes de la partie, et hors des étapes de leur calcul. Le script de `source/` du jeu le vérifie sur des milliers de codes de partie, de 3 à 16 groupes.
 - **R26 : un message ne dit que l'état vrai** du poste et du verrou, dans chaque mode (en direct, sans réseau, groupe retiré, validé à la main, repris ailleurs) : « rendu » n'est pas « ouvert », « juste sur ce poste » n'est pas « compté par l'écran de l'enseignant·e ». `P.compte(s)` dit si l'écran a compté l'étape s ; un code de passage dit s'il a changé quelque chose.
 - **R27 : une réponse juste écrite autrement** (une autre base, une autre casse) reçoit un retour qui le dit, sans être acceptée à tort ; un retour n'affirme jamais une erreur qu'il n'a pas vérifiée.
+- **R28 : un retour ne tranche qu'entre des causes départagées.** Avant de dire « il te manque… » d'après l'écart avec la réponse, on l'essaie contre les autres erreurs courantes qui donnent le même écart ; s'il y en a, le retour dit quoi vérifier. Outil : `J.diagnostic(v, causes)` dans « Le Margouillat a parlé » (rend le message d'une seule cause, ou rien).
+- **R29 : le contrôle R25 lit le texte réellement affiché** (indices, retours, coups de pouce, légendes), octet par octet et composante par composante, pas une liste d'exemples recopiée à part.
 
 ## Sans réseau : reçus et codes de passage
 

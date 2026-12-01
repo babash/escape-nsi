@@ -70,7 +70,8 @@
     v.td2 = { b, reponse: b * 8 };
     const d = DEBITS[ent(0, DEBITS.length - 1)], t = ent(3, 12);
     v.td3 = { debit: d, taille: d / 8 * t, reponse: t };
-    const rouge = ent(0, 60), vert = ent(90, 140), bleu = ent(20, 90);
+    // rouge de 16 à 60 : aucun exemple d'une composante plus petite que 16 (« 9 → 09 ») n'est la composante d'un groupe (R25, R29)
+    const rouge = ent(16, 60), vert = ent(90, 140), bleu = ent(20, 90);
     v.couleur = { rgb: [rouge, vert, bleu], reponse: '#' + [rouge, vert, bleu].map(x => x.toString(16).toUpperCase().padStart(2, '0')).join('') };
     // la seconde photo légendée : une main permise qui n'est la réponse d'AUCUN groupe de la partie (R25)
     const reponses = J.classe(lettres, G), nombre = reponses[g - 1], e1 = 1;
@@ -118,6 +119,35 @@
       position: J.repartition(5, lettres, G, g).flatMap(p => [p, p + 4]).sort((x, y) => x - y).map(k => ({ k, hex: DON.position[k] })),
     };
   };
+  /* ── R28 : un retour qui reconnaît une erreur ne tranche que s'il n'y a qu'une cause ──
+     causes : [{ val, msg }] (les erreurs courantes et la valeur qu'elles donnent). Rend le message de la seule
+     cause qui donne v ; null si plusieurs causes différentes donnent v (le retour dit alors quoi vérifier) ;
+     undefined si aucune. */
+  J.diagnostic = function (v, causes) {
+    const msgs = [...new Set(causes.filter(c => c.val === v).map(c => c.msg))];
+    return msgs.length === 1 ? msgs[0] : msgs.length ? null : undefined;
+  };
+
+  /* Le boîtier (verrou 6) : le retour pour une clé fausse v (un entier), sans jamais affirmer une cause qu'il
+     n'a pas vérifiée (R27, R28). Les erreurs courantes d'une addition de nombres écrits dans trois bases :
+     une retenue oubliée ou en trop (± une puissance de 2), un nombre hexadécimal lu comme un décimal,
+     un nombre binaire lu comme un décimal, un nombre gardé oublié, la salle oubliée ou écrite en minuscules. */
+  J.retourCle = function (v, attendu, gardes, textes, bases, salle) {
+    const NB = String.fromCharCode(0x202F);
+    const d = attendu - v;
+    if (d === 0) return true;
+    const autres = new Set();            // les écarts que donnent les AUTRES erreurs courantes (attendu − v)
+    for (let k = 0; k < 12; k++) { autres.add(1 << k); autres.add(-(1 << k)); }
+    gardes.forEach((x, i) => {
+      autres.add(x);                                               // un nombre gardé oublié
+      if (bases[i] !== 'décimal' && /^\d+$/.test(textes[i])) autres.add(x - Number(textes[i]));   // lu comme un décimal
+    });
+    if (d === salle && !autres.has(d)) return 'Ta clé est trop petite : il manque exactement les deux octets de la salle. Les as-tu ajoutés' + NB + '?';
+    if (d > 0) return 'Ta clé est trop petite. Vérifie le nombre de chaque groupe, les deux octets de la salle, puis tes conversions et tes retenues.';
+    if (d === -32) return 'Ta clé est trop grande. As-tu écrit la salle en minuscules (m et M n’ont pas le même octet)' + NB + '? Sinon, vérifie tes retenues.';
+    return 'Ta clé est trop grande. Vérifie les deux octets de la salle, le nombre de chaque groupe (converti dans la même base), puis tes retenues.';
+  };
+
   // le caractère d'un paquet d'octets UTF-8 (pour vérifier une case du déluge)
   J.caractere = (octets) => new TextDecoder().decode(Uint8Array.from(octets.map(h => parseInt(h, 16))));
   // un octet signé (complément à deux sur 8 bits)

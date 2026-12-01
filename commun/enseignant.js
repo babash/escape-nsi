@@ -118,7 +118,7 @@
       const cmd = el('div', { class: 'ex-ligne' });
       if (!st.lance) cmd.append(bouton('Lancer la partie', () => partie.lancer(), { class: 'ap-bt ap-bt-principal ap-bt-grand' }),
         el('p', { class: 'ap-petit ex-lancer-note' }, 'Lance quand les groupes ont commencé le faux TD : le chrono part tout de suite ; la bascule a lieu quand tous ont fini le TD (ou après ' + Math.round(st.bascule / 60e3) + ' min).'));
-      else {
+      else if (!projete) {     // projeté : seulement « Quitter la projection »
         if (!st.b) cmd.append(bouton('Déclencher la bascule maintenant', () => partie.basculer()));
         cmd.append(bouton('+ 1 min', () => partie.ajouter(60e3)), bouton('+ 5 min', () => partie.ajouter(300e3)), bouton('− 1 min', () => partie.ajouter(-60e3)));
         cmd.append(st.pauseDepuis ? bouton('Reprendre le chrono', () => partie.pause(false)) : bouton('Mettre en pause', () => partie.pause(true)));
@@ -132,10 +132,10 @@
       const actifs = partie.actifs();
       const lignesClasse = def.etapes.map((et, s) => {
         const accord = (k, un, plusieurs) => k + ' groupe' + (k > 1 ? 's' : '') + ' sur ' + actifs.length + ' ' + (k > 1 ? plusieurs : un);
-        if (s === 0) { const faits = actifs.filter(g => bit(st.m[g - 1], 0) || st.e[g - 1] > 0).length; return el('li', {}, el('b', {}, et.nom + ' : '), accord(faits, 'l’a fini', 'l’ont fini') + (st.b ? ' · bascule faite' : '')); }
+        if (s === 0) { const faits = actifs.filter(g => bit(st.m[g - 1], 0) || st.e[g - 1] > 0).length; return el('li', {}, el('b', {}, et.nom + ' : '), accord(faits, st.b ? 'l’a fini ou passé' : 'l’a fini', st.b ? 'l’ont fini ou passé' : 'l’ont fini') + (st.b ? ' · bascule faite' : '')); }
         if (et.type === 'classe') {
           const rendus = actifs.filter(g => bit(st.m[g - 1], s) || st.e[g - 1] > s).length, mq = partie.manque(s);
-          const txt = bit(st.ouv, s) ? 'ouvert pour la classe' : rendus + ' morceau' + (rendus > 1 ? 'x' : '') + ' rendu' + (rendus > 1 ? 's' : '') + ' sur ' + actifs.length + (mq.orphelins.length ? ' · morceaux sans groupe : ' + mq.orphelins.join(', ') : '');
+          const txt = bit(st.ouv, s) ? 'ouvert pour la classe' : rendus + ' morceau' + (rendus > 1 ? 'x' : '') + ' rendu' + (rendus > 1 ? 's' : '') + ' sur ' + actifs.length + (mq.orphelins.length ? (projete ? ' · des morceaux sans groupe' : ' · morceaux sans groupe : ' + mq.orphelins.join(', ')) : '');
           return el('li', {}, el('b', {}, etapeNom(s) + ' : '), txt, !projete && mq.groupes.length && rendus ? el('span', { class: 'ap-petit' }, ' (manquent : ' + mq.groupes.join(', ') + ')') : '');
         }
         if (et.type === 'final') { const f = actifs.filter(g => bit(st.m[g - 1], s)).length; return el('li', {}, el('b', {}, etapeNom(s) + ' : '), st.fini ? 'désamorcé par toute la classe' : accord(f, 'a la clé', 'ont la clé')); }

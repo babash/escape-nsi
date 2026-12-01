@@ -208,7 +208,7 @@ def valeurs_groupe(code, groupes, g):
     t = ent(r, 3, 12)
     v['td3'] = {'debit': d, 'taille': d // 8 * t, 'reponse': t}
     # la couleur (des verts assez foncés : 3:1 au moins sur fond blanc)
-    rouge, vert, bleu = ent(r, 0, 60), ent(r, 90, 140), ent(r, 20, 90)
+    rouge, vert, bleu = ent(r, 16, 60), ent(r, 90, 140), ent(r, 20, 90)
     v['couleur'] = {'rgb': [rouge, vert, bleu], 'reponse': f'#{rouge:02X}{vert:02X}{bleu:02X}'}
     # les mains ; la seconde photo légendée n'est la réponse d'aucun groupe de la partie (R25)
     reponses = valeurs_classe(code, groupes)
@@ -291,7 +291,7 @@ EXEMPLES = {
     'fresque_chiffre': 'D',                             # D = 13 = 8 + 4 + 1 → 1101
     'fresque_ligne': '9D3B',
     'deluge_ascii': 'ok!',                              # 6F 6B 21
-    'deluge_utf8': 'ç',                                 # C3 A7
+    'deluge_utf8': 'œ',                                 # C5 93 (pas C3 : c'est l'octet de tête de « É »)
     'casse': 'Kk',                                      # 4B donne K, 6B donne k
     'position_octets': (-5, 42),                        # 11111011 → −5 ; 00101010 → 42
     'position_assemblage': ((-7, -21, -5, -99), '-7.210599'),
