@@ -16,14 +16,16 @@
     }
     on(type, filtre, cb) { this.ecoutes[type].push({ filtre, cb }); return this; }
     subscribe(cb) {
+      // lien coupé (window.__relaisCoupe) : comme un vrai lien en panne, rien ne part et rien n'arrive
+      if (window.__relaisCoupe) { setTimeout(() => cb('CHANNEL_ERROR'), 30); return this; }
       this.ouvert = true; canaux.push(this);
       window.__relaisSortie(JSON.stringify({ k: 'sub', canal: this.nom, cle: this.cle }));
       setTimeout(() => cb(window.__relaisCoupe ? 'CHANNEL_ERROR' : 'SUBSCRIBED'), 30);
       return this;
     }
-    track(info) { window.__relaisSortie(JSON.stringify({ k: 'track', canal: this.nom, cle: this.cle, info })); return Promise.resolve('ok'); }
+    track(info) { if (!this.ouvert) return Promise.resolve('ko'); window.__relaisSortie(JSON.stringify({ k: 'track', canal: this.nom, cle: this.cle, info })); return Promise.resolve('ok'); }
     presenceState() { return JSON.parse(JSON.stringify(this.etat)); }
-    send(m) { journal.envois.push(m.payload); window.__relaisSortie(JSON.stringify({ k: 'send', canal: this.nom, cle: this.cle, event: m.event, payload: m.payload })); return Promise.resolve('ok'); }
+    send(m) { if (!this.ouvert) return Promise.resolve('ko'); journal.envois.push(m.payload); window.__relaisSortie(JSON.stringify({ k: 'send', canal: this.nom, cle: this.cle, event: m.event, payload: m.payload })); return Promise.resolve('ok'); }
     unsubscribe() { if (this.ouvert) { this.ouvert = false; window.__relaisSortie(JSON.stringify({ k: 'unsub', canal: this.nom, cle: this.cle })); } return Promise.resolve('ok'); }
   }
   // ce que le « serveur » (le test) renvoie : une diffusion, ou l'état de présence complet du canal

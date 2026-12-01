@@ -42,13 +42,13 @@
     const champG = el('input', { type: 'text', id: 'champ-groupe', class: 'td-champ td-champ-court', inputmode: 'numeric', autocomplete: 'off', maxlength: '2' });
     const ok = el('button', { type: 'submit', class: 'td-bouton td-principal' }, 'Commencer');
     const form = el('form', { class: 'td-q td-q-prete', novalidate: true },
-      el('h3', { class: 'td-q-titre' }, el('span', { class: 'td-q-num' }, 'TD en direct')),
-      el('p', { class: 'td-consigne' }, 'Ton enseignant·e a lancé ce TD en direct. Entre le code de la séance et le numéro de ton groupe.'),
+      el('h3', { class: 'td-q-titre' }, el('span', { class: 'td-q-num' }, P.mode === 'sans' ? 'TD' : 'TD en direct')),
+      el('p', { class: 'td-consigne' }, P.mode === 'sans' ? 'Ton enseignant·e a lancé ce TD. Entre le code de la séance et le numéro de ton groupe.' : 'Ton enseignant·e a lancé ce TD en direct. Entre le code de la séance et le numéro de ton groupe.'),
       el('div', { class: 'td-reponse' },
         el('div', { class: 'td-ligne-champ' }, el('label', { for: 'champ-code' }, 'Code de la séance (au tableau) :'), champCode),
         el('div', { class: 'td-ligne-champ' }, el('label', { for: 'champ-groupe' }, 'Numéro de ton groupe :'), champG),
         el('div', { class: 'td-actions' }, ok), msgZone),
-      el('p', { class: 'td-petit-texte' }, 'Rien n’est envoyé ni enregistré en ligne : seuls ton numéro de groupe et ton avancement passent, en direct, vers l’écran de ton enseignant·e. Ton avancement reste sur cet ordinateur jusqu’à la fin de la journée.'));
+      el('p', { class: 'td-petit-texte' }, (P.mode === 'sans' ? 'Rien n’est envoyé ni enregistré en ligne : partie sans réseau.' : 'Rien n’est enregistré en ligne : seuls ton numéro de groupe et ton avancement passent, en direct, vers l’écran de ton enseignant·e.') + ' Ton avancement reste sur cet ordinateur jusqu’à la fin de la journée.'));
     form.addEventListener('submit', (ev) => {
       ev.preventDefault();
       const c = E.lireCode(champCode.value), g = Number(champG.value);
@@ -109,7 +109,7 @@
     ];
     const zone = $('td-questions'); zone.replaceChildren();
     for (const d of q) zone.append(questionTD(d));
-    zone.append(el('div', { id: 'td-fin', class: 'td-memo-fin', hidden: true }, el('p', {}, el('b', {}, 'Feuille terminée. '), 'Garde la page ouverte : ton enseignant·e lance la suite.')));
+    zone.append(el('div', { id: 'td-fin', class: 'td-memo-fin', hidden: true }, el('p', {}, el('b', {}, 'Feuille terminée. '), P.sansReseau() ? 'Garde la page ouverte : la suite arrive.' : 'Garde la page ouverte : ton enseignant·e lance la suite.')));
     zone.hidden = false;
     majTD();
   }
@@ -317,7 +317,8 @@
     $('ex-lieu').textContent = 'Groupe ' + P.g + ' · séance ' + P.code;
     const mode = $('ex-mode');
     mode.textContent = P.mode === 'demo' ? 'Démo' : P.sansReseau() ? 'Sans réseau' : P.enDirect() && P.hoteVu ? 'En direct' : 'Connexion…';
-    const ch = $('ex-chrono'), r = P.reste();
+    // sans lien, le temps du poste n'est plus sûr (pause, minutes ajoutées) : il renvoie à l'écran de l'enseignant·e
+    const ch = $('ex-chrono'), r = P.sansReseau() ? null : P.reste();
     if (r === null) { ch.textContent = P.sansReseau() ? 'Temps : écran de l’enseignant·e' : '--:--'; ch.classList.remove('ex-prolongation'); }
     else if (r >= 0) { ch.textContent = 'Compte à rebours : ' + E.formatTemps(r); ch.classList.remove('ex-prolongation'); }
     else { ch.textContent = 'Prolongation : +' + E.formatTemps(-r); ch.classList.add('ex-prolongation'); }
@@ -351,7 +352,7 @@
     c.replaceChildren(...items);
     // la classe : qui cherche encore (en direct seulement), pour aller aider
     const z = $('ex-classe'), s = L().etape, lignes = [];
-    if (P.retire()) lignes.push(el('p', { class: 'ap-message ap-message-encore' }, 'Ton enseignant·e a retiré ton groupe de la partie : tes morceaux sont passés aux autres. Tu peux continuer, et aider.'));
+    if (P.retire()) lignes.push(el('p', { class: 'ap-message ap-message-encore' }, 'Ton enseignant·e a retiré ton groupe de la partie : les autres groupes peuvent prendre tes morceaux non rendus. Tu peux continuer, et aider.'));
     if (P.enDirect() && P.classe) {
       const ph = phase(), cherchent = P.cherchent(s) || [];
       if (ph === 'jeu' || ph === 'morceau') {
@@ -362,7 +363,7 @@
           : ['Ont déjà ouvert ce verrou : ', 'A déjà ouvert ce verrou : ', 'Aucun autre groupe n’a encore ouvert ce verrou.'];
         lignes.push(el('p', {}, fini.length ? (fini.length > 1 ? fait[0] : fait[1]) + liste(fini, 'le groupe', 'les groupes') + '. Bloqué·e' + NB + '? Demande-leur la méthode, pas la réponse.' : fait[2]));
       } else if (cherchent.length) {
-        lignes.push(el('p', {}, (DEF.etapes[s].type === 'classe' ? 'N’ont pas encore rendu leur morceau : ' : DEF.etapes[s].type === 'final' ? 'N’ont pas encore la clé : ' : 'N’ont pas encore ouvert ce verrou : ') + liste(cherchent, 'le groupe', 'les groupes') + (DEF.etapes[s].type === 'poste' || (J_().trouve && J_().trouve[s]) ? '. Va les aider : sans donner la réponse, montre comment tu as fait.' : '. Tu peux aller les aider, ou chercher avec eux.')));
+        lignes.push(el('p', {}, (DEF.etapes[s].type === 'classe' ? 'N’ont pas encore rendu leur morceau : ' : DEF.etapes[s].type === 'final' ? 'N’ont pas encore la clé : ' : 'N’ont pas encore ouvert ce verrou : ') + liste(cherchent, 'le groupe', 'les groupes') + (DEF.etapes[s].type === 'poste' || (J_().trouve && J_().trouve[s]) ? '. Va les aider : sans donner la réponse, montre comment tu as fait.' : '. Tu peux aller les aider.')));
       } else {
         const orph = DEF.etapes[s].type === 'classe' ? P.orphelins(s) : [];
         lignes.push(el('p', {}, orph.length ? 'Il reste des morceaux sans groupe (' + liste(orph, 'groupe', 'groupes') + ' retiré' + (orph.length > 1 ? 's' : '') + ') : un groupe qui a fini peut les prendre.'
@@ -386,7 +387,7 @@
     if (exterieur && exterieur.a) {
       const v = []; for (let k = exterieur.de; k < exterieur.a; k++) v.push(k);
       note = 'L’écran de ton enseignant·e compte ' + (v.length > 1 ? 'les verrous ' + v.slice(0, -1).join(', ') + ' et ' + v[v.length - 1] + ' comme ouverts' : 'le verrou ' + v[0] + ' comme ouvert') + ' pour ton groupe (validé' + (v.length > 1 ? 's' : '') + ' à la main, ou ouvert' + (v.length > 1 ? 's' : '') + ' sur un autre ordinateur). Voici le verrou ' + exterieur.a + '.';
-    } else if (exterieur && exterieur.morceau) note = DEF.etapes[exterieur.morceau].type === 'final' ? 'L’écran de ton enseignant·e a validé le boîtier pour ton groupe (à la main).' : 'L’écran de ton enseignant·e a compté le morceau de ton groupe pour ce verrou (validé à la main).';
+    } else if (exterieur && exterieur.morceau) note = DEF.etapes[exterieur.morceau].type === 'final' ? 'L’écran de ton enseignant·e compte le boîtier comme réussi pour ton groupe (validé à la main, ou clé entrée sur un autre ordinateur).' : 'L’écran de ton enseignant·e a compté le morceau de ton groupe pour ce verrou (validé à la main, ou rendu sur un autre ordinateur).';
     z.replaceChildren(tete, note ? el('p', { class: 'ap-message', role: 'status' }, note) : '', corps);
     if (aideOrph && (et.type !== 'classe' || ph !== 'attente')) aideOrph = null;
     if (aideOrph) { morceau(corps, s, aideOrph.g); }
@@ -697,7 +698,7 @@
         ...orph.map(g => el('button', { type: 'button', class: 'ap-bt', onclick: () => { aideOrph = { s, g }; afficher(); } }, 'Décoder le morceau du groupe ' + g))));
     }
     const cherchent = P.enDirect() ? P.cherchent(s) : null;
-    if (cherchent && cherchent.length) z.append(el('p', { class: 'ex-gros' }, 'N’ont pas encore rendu leur morceau : ' + liste(cherchent, 'le groupe', 'les groupes') + '.'), el('p', {}, ici ? 'Va les aider : sans donner la réponse, montre comment tu as fait.' : 'Tu peux aller les aider, ou chercher ton morceau avec eux.'));
+    if (cherchent && cherchent.length) z.append(el('p', { class: 'ex-gros' }, 'N’ont pas encore rendu leur morceau : ' + liste(cherchent, 'le groupe', 'les groupes') + '.'), el('p', {}, ici ? 'Va les aider : sans donner la réponse, montre comment tu as fait.' : 'Tu peux aller les aider.'));
     if (P.sansReseau() && ici) recuSansReseau(z, s, 'Quand tous les groupes auront rendu, il ou elle donnera le code de passage qui ouvre la suite.');
   }
   // sans réseau seulement : le reçu à dicter (en direct, l'écran de l'enseignant·e compte seul)
@@ -816,7 +817,7 @@
   function boitierReussi(z) {
     const ici = !!(J_().trouve && J_().trouve[6]);
     if (!ici) {
-      z.append(msg('L’écran de ton enseignant·e compte le boîtier comme réussi pour ton groupe (validé à la main) : la clé n’a pas été entrée sur ce poste. Le boîtier attend celle des autres groupes.'));
+      z.append(msg('L’écran de ton enseignant·e compte le boîtier comme réussi pour ton groupe (validé à la main, ou clé entrée sur un autre ordinateur) : la clé n’a pas été entrée sur ce poste. Le boîtier attend celle des autres groupes.'));
       const ch0 = P.enDirect() ? P.cherchent(6) || [] : [];
       if (ch0.length) z.append(el('p', { class: 'ex-gros' }, 'Doivent encore entrer la clé : ' + liste(ch0, 'le groupe', 'les groupes') + '.'));
       return;

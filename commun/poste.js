@@ -68,6 +68,8 @@
       if (!m || typeof m !== 'object') return;
       if (m.t !== 'etat' || !E.etatValide(m, def.etapes, def.portes) || m.G !== P.G) return;
       P.classe = m; P.recuA = Date.now(); P.hoteVu = true;
+      // un état reçu prouve que le lien est revenu (« lien retrouvé ») : le poste repasse en direct
+      if (P.mode !== 'sans' && (P.connexion === 'erreur' || P.connexion === 'ferme')) P.connexion = 'connecte';
       appliquer();
     }
     // L'écran de l'enseignant·e fait foi pour avancer, jamais pour reculer.
