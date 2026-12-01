@@ -13,6 +13,20 @@
 .ex-gros-chrono { margin: 0; font: 400 clamp(3rem, 9vw, 5.5rem)/1 var(--td-signal); letter-spacing: .06em; }
 .ex-gros-chrono[data-etat="prolongation"]::before { content: "Prolongation "; font-size: .4em; vertical-align: middle; }
 .ex-gros-chrono[data-etat="pause"] { text-decoration: underline dashed; }
+.ex-gros-chrono[data-etat="fini"] { text-decoration: line-through; text-decoration-thickness: 3px; }
+.ex-lancer-note { flex-basis: 100%; margin: 0; }
+.ex-codes { list-style: none; padding-left: 0; }
+/* I13 : sous 600 px, le tableau des groupes devient une pile de cartes (rien ne défile de côté) */
+@media (max-width: 600px) {
+  .ex-table-groupes, .ex-table-groupes tbody, .ex-table-groupes tr, .ex-table-groupes th, .ex-table-groupes td { display: block; width: auto; }
+  .ex-table-groupes thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .ex-table-groupes tr { border: 1.4px solid var(--td-trait-fort); margin: 0 0 10px; padding: 6px 8px; }
+  .ex-table-groupes th, .ex-table-groupes td { border: 0 !important; padding: 3px 0; }
+  .ex-table-groupes td:nth-of-type(1)::before { content: "Poste : "; font-weight: 700; }
+  .ex-table-groupes td:nth-of-type(2)::before { content: "Où il en est : "; font-weight: 700; }
+  .ex-table-groupes td:nth-of-type(4)::before { content: "Nombre gardé : "; font-weight: 700; }
+  .ex-table-cadre { overflow-x: visible; }
+}
 .ex-liste { margin: 6px 0 0; padding-left: 1.2rem; }
 .ex-liste li + li { margin-top: 6px; }
 .ex-table-cadre { overflow-x: auto; }
@@ -23,6 +37,6 @@
 .ex-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ex-recu-form { display: inline-flex; gap: 4px; align-items: center; }
 .ex-champ-recu.ap-champ { width: 5.2rem; min-height: 36px; padding: 4px 6px; }
-.ap-projete .ex-cache-projete { display: none; }
+.ap-projete .ex-cache-projete, .ap-projete .ex-intro { display: none; }   /* I7 : la projection ne dévoile aucune idée */
 .ap-projete .ex-gros-chrono { font-size: clamp(5rem, 14vw, 9rem); }
 #ens { display: grid; gap: 16px; }

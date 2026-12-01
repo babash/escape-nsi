@@ -104,4 +104,15 @@ input.td-champ { flex: 1 1 12rem; }
 @media (max-width: 560px) { .td-q { padding: 0.7rem 0.7rem 0.8rem; } }
 @media (max-width: 560px) { .td h2.td-partie { font-size: 1.25rem; } }
 @media (prefers-reduced-motion: reduce) { .td-jauge-plein { transition: none; } }
+@media screen and (min-width: 1000px) { .td :is(.td-encadre, .td-col, .td-colonnes) :is(.td-cote-a-cote, .td-colonnes) { width: auto; margin-left: 0px; margin-right: 0px; } }
+.td-encadre { position: relative; margin: 0.9rem 0px; padding: 0.55rem 0.9rem 0.6rem; border-top-color: ; border-top-style: ; border-top-width: ; border-right-color: ; border-right-style: ; border-right-width: ; border-bottom-color: ; border-bottom-style: ; border-bottom-width: ; border-left-color: ; border-left-style: ; border-image-source: ; border-image-slice: ; border-image-width: ; border-image-outset: ; border-image-repeat: ; border-left-width: 5px; background: var(--td-panneau); }
+.td-encadre p { margin: 0.3rem 0px; }
+.td-encadre-titre { font-family: var(--td-mono); font-size: 0.88rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin: 0px 0px 0.3rem !important; }
+.td-encadre-titre::before { font-family: var(--td-mono); margin-right: 0.45em; }
+.td-encadre[data-genre="retenir"] { border-width: 2px; outline: 1px solid var(--td-encre); outline-offset: 2px; box-shadow: calc(var(--td-ombre) + 2px) calc(var(--td-ombre) + 2px) 0 var(--td-neon-1); margin: 1rem 2px 1.2rem; }
+.td-encadre[data-genre="retenir"] .td-encadre-titre::before { content: "★"; }
+.td-encadre[data-genre="retenir"] ul { margin: 0.2rem 0px; padding-left: 1.2rem; }
+.td-encadre[data-genre="retenir"] li { margin: 0.15rem 0px; }
+@media screen and (min-width: 760px) { .td-encadre[data-colonnes="2"] > :not(.td-encadre-titre) { columns: 2; column-gap: 1.6rem; } }
+.td-encadre li { break-inside: avoid; }
 body.td-page, body.td-page *, body.td-page ::before, body.td-page ::after { font-variant-ligatures: none !important; font-feature-settings: "liga" 0, "clig" 0, "calt" 0, "dlig" 0 !important; }

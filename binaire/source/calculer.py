@@ -9,6 +9,11 @@ et écrit `../donnees.js` (données fixes et coffre chiffré). Il reproduit auss
 
     python3 -I calculer.py                       # écrit ../donnees.js et vérifie tout
     python3 -I calculer.py --code KTRB --groupes 8 [--json]
+    python3 -I calculer.py --r25 2000            # règle R25 sur 2 000 codes et 3 à 16 groupes
+
+Dépendance : écrire donnees.js chiffre le coffre (AES-GCM), ce que la bibliothèque standard ne sait pas
+faire : il faut la bibliothèque « cryptography » (pip install cryptography). Les autres usages
+(--code, --r25, les tests) n'en ont pas besoin.
 
 Auteur : Babash - NSI Tani Malandi. Code sous licence MIT.
 Le dépôt est public : ce fichier contient les réponses fixes du jeu en clair
@@ -21,8 +26,6 @@ import hashlib
 import json
 import os
 import sys
-
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 SORTIE = os.path.join(ICI, '..', 'donnees.js')
@@ -42,31 +45,35 @@ def position_arrondie():
 
 
 def octets_position():
-    """Huit octets : pour chaque nombre, la partie entière (signée, complément à deux
-    sur 8 bits), puis les six décimales, deux chiffres par octet."""
+    """Huit octets signés (complément à deux sur 8 bits) : pour chaque nombre, les degrés, puis les six
+    décimales, deux chiffres par octet. Toutes les parties d'un nombre négatif sont négatives :
+    −12,937576 = −12 − 0,93 − 0,0075 − 0,000076 → −12, −93, −75, −76."""
     octets = []
     for texte in position_arrondie():
         signe = -1 if texte.startswith('-') else 1
         entier, decim = texte.lstrip('-').split('.')
-        entier = signe * int(entier)
-        assert -128 <= entier <= 127
-        octets.append(entier & 0xFF)                     # complément à deux sur 8 bits
         assert len(decim) == 6
-        for k in range(0, 6, 2):
-            paire = int(decim[k:k + 2])
-            # une paire < 10 s'écrirait avec un zéro de tête : la règle « 2 chiffres par octet »
-            # reste vraie, mais on le vérifie pour les essais à blanc
-            octets.append(paire)
+        parts = [int(entier)] + [int(decim[k:k + 2]) for k in range(0, 6, 2)]
+        for v in parts:
+            v *= signe
+            assert -128 <= v <= 127
+            octets.append(v & 0xFF)                      # complément à deux sur 8 bits
     return octets
+
+
+def signe8(o):
+    return o - 256 if o >= 128 else o
 
 
 def lire_position(octets):
     """L'inverse : ce que la classe doit reconstituer."""
     res = []
     for k in (0, 4):
-        e = octets[k] - 256 if octets[k] >= 128 else octets[k]
-        decim = ''.join(f'{o:02d}' for o in octets[k + 1:k + 4])
-        res.append(f'{e}.{decim}')
+        v = [signe8(o) for o in octets[k:k + 4]]
+        negatif = v[0] < 0
+        assert all((x < 0) == negatif or x == 0 for x in v)
+        decim = ''.join(f'{abs(x):02d}' for x in v[1:])
+        res.append(('-' if negatif else '') + f'{abs(v[0])}.{decim}')
     return res
 
 
@@ -108,7 +115,7 @@ def fresque():
 
 
 # ── 3. Le déluge : le message, un caractère par case (UTF-8) ─────────────────
-MESSAGE = 'SIGNÉ, PUIS 2 CHIFFRES PAR OCTET'
+MESSAGE = 'SIGNÉS : DEGRÉS, PUIS 2 DÉCIMALES PAR OCTET'
 
 
 def deluge():
@@ -121,6 +128,7 @@ def cle_position(lat, lon):
 
 
 def coffre():
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM   # pip install cryptography
     lat, lon = position_arrondie()
     contenu = json.dumps({'salle': SALLE, 'lat': lat, 'lon': lon}, ensure_ascii=False, separators=(',', ':')).encode()
     cle = cle_position(lat, lon)
@@ -163,10 +171,14 @@ def ent(r, lo, hi):
 PREFIXES = [('Go', 'Mo'), ('Mo', 'ko'), ('To', 'Go')]
 DEBITS = [8, 16, 24, 32, 40]
 BASES_GARDE = ['hexadécimal', 'binaire', 'décimal']
-# Les mains : jamais UN SEUL des quatre doigts longs levé (avec ou sans le pouce) : un doigt seul,
-# quel qu'il soit, se lit comme un geste grossier (décision du 1/12). Le pouce seul est permis.
+MAIN_EXEMPLE = 11            # l'exemple de l'indice 3 des mains : jamais une réponse (R25)
+
+
+# Les mains : jamais UN SEUL des quatre doigts longs levé (avec ou sans le pouce), ni le majeur levé entre
+# l'index et l'annulaire baissés (décisions du 1/12). Bits : pouce 1, index 2, majeur 4, annulaire 8, auriculaire 16.
 def main_permise(v):
-    return bin(v >> 1).count('1') != 1
+    majeur_seul = (v >> 2) & 1 and not (v >> 1) & 1 and not (v >> 3) & 1
+    return bin(v >> 1).count('1') != 1 and not majeur_seul
 
 
 PERMIS = [v for v in range(32) if main_permise(v)]
@@ -175,7 +187,7 @@ PERMIS = [v for v in range(32) if main_permise(v)]
 def valeurs_classe(code, groupes):
     """Les valeurs qui dépendent de toute la classe : les nombres des mains (tous différents)."""
     r = hasard(graine(f'binaire|{code}|classe'))
-    candidats = [v for v in PERMIS if v >= 6]              # au moins deux doigts longs, ou trois, ou quatre
+    candidats = [v for v in PERMIS if v >= 6 and v != MAIN_EXEMPLE]   # deux doigts longs ou plus
     for i in range(len(candidats) - 1, 0, -1):             # mélange de Fisher-Yates
         j = int(r() * (i + 1))
         candidats[i], candidats[j] = candidats[j], candidats[i]
@@ -198,13 +210,12 @@ def valeurs_groupe(code, groupes, g):
     # la couleur (des verts assez foncés : 3:1 au moins sur fond blanc)
     rouge, vert, bleu = ent(r, 0, 60), ent(r, 90, 140), ent(r, 20, 90)
     v['couleur'] = {'rgb': [rouge, vert, bleu], 'reponse': f'#{rouge:02X}{vert:02X}{bleu:02X}'}
-    # les mains
-    nombre = valeurs_classe(code, groupes)[g - 1]
+    # les mains ; la seconde photo légendée n'est la réponse d'aucun groupe de la partie (R25)
+    reponses = valeurs_classe(code, groupes)
+    nombre = reponses[g - 1]
     e1 = 1                                                 # la première photo : le pouce seul, légendé 1
-    while True:
-        e2 = ent(r, 3, 30)
-        if e2 != nombre and e2 != e1 and main_permise(e2):
-            break
+    libres = [k for k in range(6, 31) if main_permise(k) and k not in reponses]
+    e2 = libres[int(r() * len(libres))]
     v['mains'] = {'exemples': [e1, e2], 'reponse': nombre, 'manche': ent(r, 0, 2), 'angle': ent(r, -8, 8)}
     v['garde'] = {'nombre': nombre, 'base': BASES_GARDE[(g - 1) % 3]}
     return v
@@ -220,6 +231,30 @@ def repartir(n, groupes, g):
     return list(range(debut, fin))
 
 
+def tour(code, groupes, s):
+    return int(hasard(graine(f'binaire|{code}|{groupes}|tour|{s}'))() * groupes)
+
+
+ACCENTS = [k for k, c in enumerate(MESSAGE) if len(c.encode('utf-8')) > 1]
+MORCEAUX = {3: 16, 4: len(MESSAGE), 5: 4}
+
+
+def repartition(s, code, groupes, g):
+    """Jumeau de J.repartition : paquets qui se suivent, tournés d'un cran tiré du code de partie ;
+    au déluge, le caractère accentué le plus proche s'ajoute à un paquet qui n'en a pas."""
+    v = (g - 1 + tour(code, groupes, s)) % groupes + 1
+    base = repartir(MORCEAUX[s], groupes, v)
+    if s != 4 or any(k in ACCENTS for k in base):
+        return base
+    lo, hi = base[0], base[-1]
+    mieux, dist = ACCENTS[0], None
+    for k in ACCENTS:
+        d = lo - k if k < lo else k - hi
+        if dist is None or d < dist:
+            mieux, dist = k, d
+    return sorted(base + [mieux])
+
+
 def cle_finale(code, groupes):
     return sum(SALLE.encode('ascii')) + sum(valeurs_classe(code, groupes))
 
@@ -231,10 +266,10 @@ def tableau(code, groupes):
     res = {'code': code, 'groupes': groupes, 'groupes_detail': []}
     for g in range(1, groupes + 1):
         v = valeurs_groupe(code, groupes, g)
-        v['fresque'] = {k: lignes[k] for k in repartir(16, groupes, g)}
-        v['deluge'] = {k: MESSAGE[k] for k in repartir(len(car), groupes, g)}
+        v['fresque'] = {k: lignes[k] for k in repartition(3, code, groupes, g)}
+        v['deluge'] = {k: MESSAGE[k] for k in repartition(4, code, groupes, g)}
         v['deluge_base'] = 'hexadécimal' if g % 2 else 'binaire'
-        v['position'] = {k: (pos[k] - 256 if k in (0, 4) and pos[k] >= 128 else pos[k]) for k in repartir(8, groupes, g)}
+        v['position'] = {k: signe8(pos[k]) for p in repartition(5, code, groupes, g) for k in (p, p + 4)}
         res['groupes_detail'].append(v)
     lat, lon = position_arrondie()
     res['position'] = [lat, lon]
@@ -243,21 +278,120 @@ def tableau(code, groupes):
     return res
 
 
-# ── 6. Écrire donnees.js et tout vérifier ──────────────────────────────────
+# ── 6. Les exemples des indices, et la règle R25 ─────────────────────────────
+# Chaque valeur montrée en exemple (indice, coup de pouce, retour, légende) est écrite ici, telle que les
+# pages la montrent (eleve.js ; les tests vérifient que les indices affichés la contiennent). Règle R25 :
+# aucune n'est la réponse d'un groupe de la partie, ni une étape de son calcul.
+EXEMPLES = {
+    'td1': {'a': 1.5, 'reponse': 1500},                 # 1,5 To = 1 500 Go
+    'td2': {'b': 2, 'reponse': 16},                     # 2 Mo = 16 Mbit
+    'td3': {'taille': 2.5, 'debit': 10, 'mbit': 20, 'reponse': 2},   # 2,5 Mo à 10 Mbit/s : 20 Mbit, 2 s
+    'couleur': {'rgb': (250, 160, 9), 'reponse': '#FAA009'},
+    'mains': MAIN_EXEMPLE,                              # 01011 = 11
+    'fresque_chiffre': 'D',                             # D = 13 = 8 + 4 + 1 → 1101
+    'fresque_ligne': '9D3B',
+    'deluge_ascii': 'ok!',                              # 6F 6B 21
+    'deluge_utf8': 'ç',                                 # C3 A7
+    'casse': 'Kk',                                      # 4B donne K, 6B donne k
+    'position_octets': (-5, 42),                        # 11111011 → −5 ; 00101010 → 42
+    'position_assemblage': ((-7, -21, -5, -99), '-7.210599'),
+    'boitier': {'salle': 'B7', 'gardes': (3, 5), 'cle': 66 + 55 + 3 + 5},
+}
+
+
+def verifier_r25(code, groupes):
+    """Les fautes à la règle R25 pour une partie (liste vide : rien à redire)."""
+    t = tableau(code, groupes)
+    X, fautes = EXEMPLES, []
+    D = t['groupes_detail']
+    rep = {
+        'td1': {v['td1']['reponse'] for v in D}, 'td2': {v['td2']['reponse'] for v in D},
+        'td3': {v['td3']['reponse'] for v in D}, 'td3mbit': {v['td3']['taille'] * 8 for v in D},
+        'td2b': {v['td2']['b'] for v in D}, 'td3taille': {v['td3']['taille'] for v in D}, 'td1a': {v['td1']['a'] for v in D},
+        'couleur': {v['couleur']['reponse'] for v in D},
+        'mains': {v['mains']['reponse'] for v in D},
+    }
+    composantes = [set(), set(), set()]
+    for v in D:
+        for i in range(3):
+            composantes[i].add(v['couleur']['rgb'][i])
+    toutes_td = rep['td1'] | rep['td2'] | rep['td3']
+    if X['td1']['reponse'] in toutes_td or X['td1']['a'] in rep['td1a']:
+        fautes.append('td1')
+    if X['td2']['reponse'] in toutes_td or X['td2']['b'] in rep['td2b']:
+        fautes.append('td2')
+    if X['td3']['reponse'] in toutes_td or X['td3']['mbit'] in rep['td3mbit'] | rep['td2'] or X['td3']['taille'] in rep['td3taille']:
+        fautes.append('td3')
+    if X['couleur']['reponse'] in rep['couleur'] or any(X['couleur']['rgb'][i] in composantes[i] for i in range(3)):
+        fautes.append('couleur')
+    if X['mains'] in rep['mains']:
+        fautes.append('mains (indice 3)')
+    for g, v in enumerate(D, 1):
+        e1, e2 = v['mains']['exemples']
+        if e1 in rep['mains'] or e2 in rep['mains'] or not main_permise(e2) or not main_permise(v['mains']['reponse']):
+            fautes.append(f'mains (légendes, groupe {g})')
+    _, lignes = fresque()
+    if X['fresque_ligne'] in lignes or any(c in ''.join(lignes) for c in X['fresque_chiffre'] + X['fresque_ligne']):
+        fautes.append('fresque')
+    for c in X['deluge_ascii'] + X['deluge_utf8'] + X['casse'] + X['boitier']['salle']:
+        if c in MESSAGE or c in SALLE:
+            fautes.append(f'déluge ou boîtier : « {c} » est dans le message ou la salle')
+    octets = {signe8(o) for o in octets_position()}
+    if octets & set(X['position_octets']) or octets & set(X['position_assemblage'][0]) or X['position_assemblage'][1] in t['position']:
+        fautes.append('position')
+    if set(X['boitier']['gardes']) & rep['mains'] or X['boitier']['cle'] == t['cle_finale']:
+        fautes.append('boîtier')
+    # I5 : chaque groupe décode au moins un caractère accentué et un octet négatif ; tout morceau a un groupe
+    for g, v in enumerate(D, 1):
+        if not any(len(c.encode('utf-8')) > 1 for c in v['deluge'].values()):
+            fautes.append(f'I5 UTF-8, groupe {g}')
+        if not any(x < 0 for x in v['position'].values()):
+            fautes.append(f'I5 complément à deux, groupe {g}')
+    for s, n in MORCEAUX.items():
+        tenus = set()
+        for g in range(1, groupes + 1):
+            tenus |= set(repartition(s, code, groupes, g))
+        if tenus != set(range(n)):
+            fautes.append(f'morceaux sans groupe, étape {s}')
+    return fautes
+
+
+def campagne_r25(n, graine_essai=0):
+    import random
+    alea = random.Random(graine_essai)
+    lettres = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
+    fautes, parties = [], 0
+    porteur_degres = {G: [0] * G for G in range(3, 17)}
+    for _ in range(n):
+        code = ''.join(alea.choice(lettres) for _ in range(4))
+        for G in range(3, 17):
+            parties += 1
+            f = verifier_r25(code, G)
+            if f:
+                fautes.append((code, G, f))
+            for g in range(1, G + 1):
+                if 0 in repartition(5, code, G, g):
+                    porteur_degres[G][g - 1] += 1
+    return parties, fautes, porteur_degres
+
+
+# ── 7. Écrire donnees.js et tout vérifier ──────────────────────────────────
 def ecrire():
     grille, lignes = fresque()
     pos = octets_position()
     lat, lon = position_arrondie()
     # vérifications (ce que dit la note de conception, recalculé)
     assert (lat, lon) == ('-12.937576', '45.146853'), (lat, lon)
-    assert [f'{o:02X}' for o in pos] == ['F4', '5D', '4B', '4C', '2D', '0E', '44', '35'], pos
+    assert [f'{o:02X}' for o in pos] == ['F4', 'A3', 'B5', 'B4', '2D', '0E', '44', '35'], pos
+    assert [signe8(o) for o in pos] == [-12, -93, -75, -76, 45, 14, 68, 53]
     assert lire_position(pos) == [lat, lon]
-    assert all(o >= 10 for k, o in enumerate(pos) if k not in (0, 4))
+    assert all(abs(signe8(o)) >= 10 for k, o in enumerate(pos) if k not in (0, 4))   # deux chiffres, sans zéro de tête
     assert [f'{o:02X}' for o in SALLE.encode('ascii')] == ['4D', '31']
     assert sum(SALLE.encode('ascii')) == 126
     car = deluge()
     assert ''.join(bytes(int(x, 16) for x in c).decode('utf-8') for c in car) == MESSAGE
-    assert sum(len(c) for c in car) == len(MESSAGE.encode('utf-8')) == len(MESSAGE) + 1
+    assert sum(len(c) for c in car) == len(MESSAGE.encode('utf-8')) == len(MESSAGE) + len(ACCENTS)
+    assert len(ACCENTS) == 3
     assert all(len(ligne) == 16 for ligne in grille) and len(lignes) == 16
     donnees = {
         'version': 1,
@@ -285,7 +419,16 @@ def main():
     p.add_argument('--code')
     p.add_argument('--groupes', type=int)
     p.add_argument('--json', action='store_true')
+    p.add_argument('--r25', type=int, metavar='N')
     a = p.parse_args()
+    if a.r25:
+        parties, fautes, porteurs = campagne_r25(a.r25)
+        print(f'Règle R25 (et I5) : {parties} parties ({a.r25} codes, 3 à 16 groupes) ; fautes : {len(fautes)}')
+        for f in fautes[:20]:
+            print('  ', f)
+        p8 = porteurs[8]
+        print('Qui a les degrés de la latitude (−12), à 8 groupes, groupe 1 à 8 :', p8)
+        return 1 if fautes else 0
     if a.code:
         t = tableau(a.code, a.groupes)
         if a.json:

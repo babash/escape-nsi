@@ -66,7 +66,7 @@
 
     function recevoir(m) {
       if (!m || typeof m !== 'object') return;
-      if (m.t !== 'etat' || !E.etatValide(m, def.etapes) || m.G !== P.G) return;
+      if (m.t !== 'etat' || !E.etatValide(m, def.etapes, def.portes) || m.G !== P.G) return;
       P.classe = m; P.recuA = Date.now(); P.hoteVu = true;
       appliquer();
     }
@@ -74,6 +74,8 @@
     function appliquer() {
       const m = P.classe, L = P.local; if (!m || !L) return;
       let ch = false;
+      // les empreintes des codes de passage : gardées, pour vérifier un code même si le lien tombe ensuite
+      if (Object.keys(m.pc).length && JSON.stringify(m.pc) !== JSON.stringify(L.pc || {})) { L.pc = Object.assign({}, m.pc); P.sauver(); }
       if (m.b && !L.bascule) { L.bascule = 1; ch = true; }
       const e = m.e[P.g - 1];
       if (e > L.etape) { L.etape = e; if (e > 0) L.bascule = 1; ch = true; }
@@ -100,24 +102,36 @@
     P.avancer = function (s) { if (s > P.local.etape) { P.local.etape = s; changer(); } };
     P.ouvert = (s) => bit(P.local.ouverts, s) || (!!P.classe && bit(P.classe.ouv, s));
     P.retire = () => !!P.classe && bit(P.classe.x, P.g - 1);
-    P.finClasse = () => !!P.classe && P.classe.fini === 1;
+    // la classe a fini : dit par l'écran de l'enseignant·e (en direct) ou par son code de passage « fin » (sans réseau)
+    P.finClasse = () => (!!P.local && P.local.fin === 1) || (!!P.classe && P.classe.fini === 1);
+    // le morceau (ou l'étape) s de ce groupe est-il compté par l'écran de l'enseignant·e ?
+    P.compte = (s) => !!P.classe && bit(P.classe.m[P.g - 1], s);
     // le temps qui reste à la classe (null : pas encore lancé, ou inconnu sans réseau)
     P.reste = function () {
       const m = P.classe; if (!m || !m.lance) return null;
       return m.p ? m.r : m.r - (Date.now() - P.recuA);
     };
     P.recu = (s) => E.recu(def.id, P.lettres, P.G, P.g, s);
-    // Un code de passage : il ouvre une porte (jamais en arrière). Rend le nom de la porte, ou null.
-    P.passage = function (texte) {
-      const l = E.lireLettres(texte);
-      const porte = def.portes.find(p => E.codePassage(def.id, P.lettres, P.G, p.id) === l);
+    // Un code de passage : il ouvre une porte (jamais en arrière). Rend { porte, change } ou null.
+    // Un poste qui a reçu les empreintes de l'écran de l'enseignant·e (en direct) n'accepte que les codes
+    // tirés du secret de cet écran ; un poste qui n'a jamais été relié accepte les codes « sans réseau ».
+    P.passage = async function (texte) {
+      const l = E.lireLettres(texte), L = P.local;
+      if (!/^[A-Z]{4}$/.test(l)) return null;
+      let porte;
+      if (L.pc && Object.keys(L.pc).length) {
+        const h = await E.empreinteLente(l, def.id, P.lettres, P.G);
+        porte = def.portes.find(p => L.pc[p.id] === h);
+      } else porte = def.portes.find(p => E.codePassage(def.id, P.lettres, P.G, p.id) === l);
       if (!porte) return null;
-      const L = P.local;
+      const avant = JSON.stringify([L.etape, L.rendus, L.ouverts, L.bascule, L.fin]);
       L.bascule = 1; L.rendus = mettre(L.rendus, 0);
       if (porte.etape > L.etape) L.etape = porte.etape;
       if (porte.ouvre && L.etape === porte.etape) { L.rendus = mettre(L.rendus, porte.etape); L.ouverts = mettre(L.ouverts, porte.etape); }
+      if (porte.fin && L.etape === porte.etape && bit(L.rendus, porte.etape)) L.fin = 1;   // la fin, seulement pour un groupe qui a la clé
+      const change = avant !== JSON.stringify([L.etape, L.rendus, L.ouverts, L.bascule, L.fin]);
       changer();
-      return porte;
+      return { porte, change };
     };
     // Les groupes qui cherchent encore l'étape s (en direct seulement) ; et les morceaux sans groupe
     P.cherchent = function (s) {
@@ -141,7 +155,7 @@
       const m = P.classe, et = def.etapes[s]; if (!m || !et.morceaux) return [];
       const r = [];
       for (let g = 1; g <= P.G; g++) if (bit(m.x, g - 1)) {
-        const ks = E.repartir(et.morceaux, P.G, g).filter(k => !bit(m.cov[s], k));
+        const ks = E.morceauxDe(def, s, P.lettres, P.G, g).filter(k => !bit(m.cov[s], k));
         if (ks.length && !P.local.h.includes(s + ':' + g)) r.push(g);
       }
       return r;

@@ -28,6 +28,8 @@
       e: Array(G).fill(0), m: Array(G).fill('0'.repeat(n)), x: '0'.repeat(G),
       cov: Object.fromEntries(def.etapes.map((et, s) => [s, et.morceaux ? '0'.repeat(et.morceaux) : null]).filter(([, v]) => v !== null)),
       ouv: '0'.repeat(n), fini: 0, b: 0,
+      // le secret des codes de passage en direct : il ne quitte jamais cet écran (seules leurs empreintes partent)
+      secret: reglages && reglages.mode === 'sans' ? '' : E.nouveauSecret(), pc: {},
     };
     const FINAL = def.etapes.findIndex(et => et.type === 'final');
     const actifs = () => { const r = []; for (let g = 1; g <= G; g++) if (!bit(st.x, g - 1)) r.push(g); return r; };
@@ -35,7 +37,7 @@
     function couvrir(g, s) {
       const et = def.etapes[s];
       if (!et.morceaux) return;
-      for (const k of E.repartir(et.morceaux, G, g)) st.cov[s] = mettre(st.cov[s], k);
+      for (const k of E.morceauxDe(def, s, lettres, G, g)) st.cov[s] = mettre(st.cov[s], k);
     }
     function ecoule(t) {
       if (!st.lance) return 0;
@@ -107,12 +109,21 @@
       ecoule,
       reste: () => st.duree + st.ajout - ecoule(),
       recalculer,
+      // les codes de passage de cette partie : en direct, tirés du secret ; sans réseau, du code de partie
+      codes(sansSecret) { return def.portes.map(p => ({ porte: p, code: E.codePassage(def.id, lettres, G, p.id, sansSecret ? '' : st.secret) })); },
+      // les empreintes lentes des codes « en direct », calculées une fois (une fraction de seconde chacune)
+      async preparerEmpreintes() {
+        if (!st.secret || Object.keys(st.pc).length === def.portes.length) return;
+        const pc = {};
+        for (const { porte, code } of api.codes()) pc[porte.id] = await E.empreinteLente(code, def.id, lettres, G);
+        st.pc = pc;
+      },
       // ce qui manque pour ouvrir l'étape de classe s : les groupes qui n'ont pas rendu, les morceaux orphelins
       manque(s) {
         const et = def.etapes[s], a = actifs(), groupes = a.filter(g => !bit(st.m[g - 1], s) && st.e[g - 1] <= s);
         const orphelins = [];
         if (et.morceaux) for (let g = 1; g <= G; g++) if (bit(st.x, g - 1)) {
-          const ks = E.repartir(et.morceaux, G, g).filter(k => !bit(st.cov[s], k));
+          const ks = E.morceauxDe(def, s, lettres, G, g).filter(k => !bit(st.cov[s], k));
           if (ks.length) orphelins.push(g);
         }
         return { groupes, orphelins };
@@ -122,7 +133,7 @@
         recalculer();
         return { t: 'etat', v: 1, G, lance: st.lance, b: st.b, p: st.pauseDepuis || st.fini ? 1 : 0, fini: st.fini,
           r: Math.max(-36e5 * 4, Math.min(36e5 * 4, Math.round(api.reste()))), e: st.e.slice(), m: st.m.slice(), x: st.x,
-          cov: Object.assign({}, st.cov), ouv: st.ouv };
+          cov: Object.assign({}, st.cov), ouv: st.ouv, pc: Object.assign({}, st.pc) };
       },
     };
     recalculer();

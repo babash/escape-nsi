@@ -92,6 +92,13 @@
 .ex-photo { margin: 0; padding: 10px; border: 1.4px solid var(--td-trait-fort); background: #FFFFFF; color: #121016; }
 .ex-photo figcaption { margin-top: 6px; color: #121016; }
 .ex-photo-marg { display: inline-block; }
+/* verrou 1 : la trace visible (I8), et le texte caché, de la couleur du cadre, qui se lit en le sélectionnant (I9) */
+.ex-trace { font-family: var(--td-mono); font-size: .92em; border-bottom: 1px dashed currentColor; }
+.ex-invisible-marg { color: #FFFFFF; margin: 4px 0 0; font: 400 .85rem/1.3 var(--td-mono); max-width: min(240px, 70vw); }
+.ex-invisible-marg::selection { background: #121016; color: #FFFFFF; }
+/* déluge : un saut entre deux paquets qui ne se suivent pas */
+.ex-saut { align-self: center; font: 700 1.2rem/1 var(--td-mono); padding: 0 2px; }
+.ex-fin-fiction { font-size: .95rem; border-top: 1px dashed var(--td-trait-fort); padding-top: 8px; }
 .ex-photo-marg .ex-marg { display: block; width: min(240px, 70vw); height: auto; }
 .ex-galerie { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .ex-photo-main svg { display: block; width: 100%; height: auto; color: #121016; --td-panneau: #FFFFFF; }

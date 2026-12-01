@@ -5,12 +5,14 @@ Chaque poste (et l'écran de l'enseignant·e) est un contexte de navigateur à p
 comme un ordinateur de la salle. Le lien en direct passe par un faux client temps réel
 (tests/faux-temps-reel-relais.js) : ce script joue le serveur et relaie diffusion et présence.
 
-    python3 -I -B tests/test_parcours.py [--captures DOSSIER] [--site DOSSIER_DU_SITE] [--seul A|B|C]
+    python3 -I -B tests/test_parcours.py [--captures DOSSIER] [--site DOSSIER_DU_SITE] [--seul J|A|B|C] [--codes N]
 
 --site : la copie du dépôt du site (babash/Babash-NSI-SNT) ; ses assets servent alors à la place de
 https://babash.github.io/Babash-NSI-SNT/ (sinon ces adresses échouent, et la copie locale prend le relais).
-Scénarios : A, 3 groupes, tout juste puis tout faux (retours et indices) ; B, 8 groupes, rechargement,
-reprise sur un autre ordinateur, groupe retiré, validation à la main, chrono à zéro ; C, sans réseau.
+Scénarios : J, le générateur de la page = calculer.py (jumeaux), et la règle R25 sur de nombreux codes ;
+A, 3 groupes, erreurs typiques, indices (un par essai faux), console vide de secrets ; B, 8 groupes,
+validations à la main et leurs messages (R26), rechargement, reprise sur un autre ordinateur, groupe retiré,
+codes de passage en direct, projection, chrono à zéro, écran de l'enseignant·e à 320 px ; C, sans réseau.
 Code MIT, Babash - NSI Tani Malandi.
 """
 import argparse
@@ -48,6 +50,7 @@ class Serveur:
 
     def __init__(self):
         self.file, self.abonnes, self.presence, self.pages = [], {}, {}, {}
+        self.diffusions = []          # tout ce qui passe sur le canal (pour vérifier qu'aucun secret ne circule)
 
     def brancher(self, ctx, nom):
         ctx.expose_binding('__relaisSortie', lambda source, s: self.file.append((nom, json.loads(s))))
@@ -79,6 +82,7 @@ class Serveur:
                 pr[m['cle']] = (nom, m['info'])
                 self.diffuser_presence(c)
             elif m['k'] == 'send':
+                self.diffusions.append((nom, m['payload']))
                 for autre in list(ab):
                     if autre != nom:
                         self.livrer(autre, {'k': 'b', 'canal': c, 'event': m['event'], 'payload': m['payload']})
@@ -160,9 +164,11 @@ class Partie:
         self.b.close()
 
 
-# ── Jouer un poste ───────────────────────────────────────────────────────────
-def valeurs(page, lettres, G, g):
-    return page.evaluate('([l, G, g]) => Binaire.groupe(l, G, g)', [lettres, G, g])
+# ── Outils ───────────────────────────────────────────────────────────────────
+def valeurs(lettres, G, g):
+    """Les valeurs d'un groupe : celles de calculer.py (la page ne laisse rien dans window ; le scénario J
+    vérifie que son générateur est le jumeau exact de celui-ci)."""
+    return CALC.valeurs_groupe(lettres, G, g)
 
 
 def jouer_td(pa, page, v):
@@ -246,12 +252,113 @@ def texte(page, sel='#ex-scene'):
     return page.inner_text(sel)
 
 
-# ── Scénario A : 3 groupes, tout juste, puis les erreurs et les indices du groupe 1 ──
+def indices_ouverts(pa, page):
+    """Ouvre tous les indices DISPONIBLES (un par essai faux) ; rend leur nombre."""
+    while page.is_visible('.ex-bt-indice'):
+        page.click('.ex-bt-indice'); pa.pause(page, 60)
+    return page.locator('.ex-indice').count()
+
+
+def sans_reponse_de_la_partie(page, table, quoi):
+    """R25, sur le texte affiché : aucun indice ouvert ne montre la réponse d'un groupe de la partie."""
+    aide = page.inner_text('.ex-aide') if page.query_selector('.ex-aide') else ''
+    D = table['groupes_detail']
+    fautes = [v['couleur']['reponse'] for v in D if v['couleur']['reponse'].lower() in aide.lower()]
+    fautes += [v['mains']['reponse'] for v in D if re.search(rf'(?<![\d,]){v["mains"]["reponse"]}(?![\d,])', aide.split('Un exemple')[-1]) and 'Un exemple' in aide]
+    fautes += [x for x in {-12, -93, -75, -76, 45, 14, 68, 53} if re.search(rf'(?<![\d,]){str(x).replace("-", "−")}(?![\d,])', aide)]
+    cle = table['cle_finale']
+    if str(cle) in re.findall(r'\d+', aide) or format(cle, 'b') in aide:
+        fautes.append('clé finale')
+    ok(not fautes, f'{quoi} : aucun indice ne montre la réponse d\u2019un groupe de la partie (R25) {fautes or ""}')
+
+
+# La console : rien d'utile. Les objets globaux qui ne sont pas ceux du navigateur (comparés à une page vide),
+# et tout ce qu'on y atteint, ne contiennent aucune réponse, ni clé finale, ni code de passage.
+CONSOLE_JS = r"""(cibles) => {
+  const f = document.createElement('iframe'); document.body.append(f);
+  const natifs = new Set(Object.getOwnPropertyNames(f.contentWindow)); f.remove();
+  const propres = Object.getOwnPropertyNames(window).filter(k => !natifs.has(k));
+  const vus = new Set(), trouves = [];
+  const fouiller = (o, chemin, prof) => {
+    if (o === null || o === undefined || prof > 6) return;
+    const t = typeof o;
+    if (t === 'string' || t === 'number') { const s = String(o).toUpperCase(); for (const c of cibles) if (s.includes(c.toUpperCase())) trouves.push(chemin + ' contient ' + c); return; }
+    if (t !== 'object' && t !== 'function') return;
+    if (vus.has(o) || o instanceof Node || o === window) return; vus.add(o);
+    let cles = []; try { cles = Object.getOwnPropertyNames(o); } catch (e) { return; }
+    for (const k of cles) { if (['caller', 'callee', 'arguments'].includes(k)) continue; let v; try { v = o[k]; } catch (e) { continue; } fouiller(v, chemin + '.' + k, prof + 1); }
+  };
+  for (const k of propres) { let v; try { v = window[k]; } catch (e) { continue; } fouiller(v, k, 0); }
+  let stockage = ''; try { for (let i = 0; i < localStorage.length; i++) stockage += localStorage.getItem(localStorage.key(i)); } catch (e) { }
+  for (const c of cibles) if (stockage.toUpperCase().includes(c.toUpperCase())) trouves.push('localStorage contient ' + c);
+  return { propres, trouves };
+}"""
+GLOBAUX_PERMIS = {'Escape0', 'ESCAPE_CONFIG', 'TempsReel', '__fauxTempsReel', '__relaisEntree', '__relaisSortie', 'qrcode'}
+
+
+def console_vide(page, cibles, quoi):
+    r = page.evaluate(CONSOLE_JS, [c for c in cibles if c])
+    autres = sorted(set(r['propres']) - GLOBAUX_PERMIS)
+    ok(not autres, f'{quoi} : aucun objet du jeu dans window {autres or ""}')
+    ok(not r['trouves'], f'{quoi} : rien d\u2019utile dans la console ni dans le stockage {r["trouves"][:3] or ""}')
+
+
+def codes_enseignant(ens):
+    """Les codes de passage listés sur l'écran de l'enseignant·e : {nom de la porte: code}, et ceux « sans réseau »."""
+    ens.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
+    principaux, secours = {}, {}
+    for li in ens.locator('details.ap-carte > ul.ex-codes > li').all_inner_texts():
+        principaux[li.split(' ', 1)[1]] = li.split(' ', 1)[0]
+    for li in ens.locator('details details ul.ex-codes > li').all_inner_texts():
+        secours[li.split(' ', 1)[1]] = li.split(' ', 1)[0]
+    return principaux, secours
+
+
+# ── Scénario J : le générateur de la page est le jumeau de calculer.py ; la règle R25 ───────────────
+def scenario_J(pw, srv, args):
+    print('Scénario J : jumeaux (page = calculer.py) et règle R25', flush=True)
+    t0 = time.time()
+    parties, fautes, porteurs = CALC.campagne_r25(args.codes)
+    ok(not fautes, f'R25 et I5 : {parties} parties ({args.codes} codes × 3 à 16 groupes), aucun exemple n\u2019est la réponse d\u2019un groupe ; chaque groupe a un accent et un octet négatif ; chaque morceau a un groupe {fautes[:3] or ""}')
+    p8 = porteurs[8]
+    ok(min(p8) > 0 and max(p8) < 3 * min(p8), f'I1 : à 8 groupes, les degrés de la latitude tombent sur chaque numéro de groupe {p8}')
+    print(f'     ({time.time() - t0:.0f} s)')
+    b = pw.chromium.launch()
+    ctx = b.new_context()
+    ctx.route(BASE + '__jumeaux.html', lambda r: r.fulfill(status=200, content_type='text/html', body='<!doctype html><meta charset="utf-8"><script src="commun/socle.js"></script><script src="binaire/donnees.js"></script><script src="binaire/jeu.js"></script>'))
+    pg = ctx.new_page()
+    pg.on('pageerror', lambda e: ERREURS.append(f'J : {e}'))
+    pg.goto(BASE + '__jumeaux.html')
+    import random
+    alea = random.Random(7)
+    lettres = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
+    attendu = []
+    for _ in range(60):
+        code = ''.join(alea.choice(lettres) for _ in range(4))
+        for G in range(3, 17):
+            for g in range(1, G + 1):
+                v = CALC.valeurs_groupe(code, G, g)
+                attendu.append([code, G, g, v['td1']['reponse'], v['td2']['reponse'], v['td3']['reponse'], v['couleur']['reponse'], v['mains']['reponse'], v['mains']['exemples'], v['garde']['base'],
+                                [CALC.repartition(s, code, G, g) for s in (3, 4, 5)]])
+    ecarts = pg.evaluate("""(att) => { const J = window.Binaire, r = [];
+      for (const [code, G, g, t1, t2, t3, c, m, ex, base, rep] of att) {
+        const v = J.groupe(code, G, g), rp = [3, 4, 5].map(s => J.repartition(s, code, G, g));
+        if (v.td1.reponse !== t1 || v.td2.reponse !== t2 || v.td3.reponse !== t3 || v.couleur.reponse !== c || v.mains.reponse !== m
+          || JSON.stringify(v.mains.exemples) !== JSON.stringify(ex) || v.garde.base !== base || JSON.stringify(rp) !== JSON.stringify(rep)) r.push(code + '-' + G + ' g' + g);
+      } return r; }""", attendu)
+    ok(not ecarts, f'jumeaux : {len(attendu)} groupes, la page et calculer.py donnent les mêmes valeurs, exemples et morceaux {ecarts[:3] or ""}')
+    msg = pg.evaluate("window.Binaire.DON.deluge.map(o => new TextDecoder().decode(Uint8Array.from(o.map(h => parseInt(h, 16))))).join('')")
+    ok(msg == CALC.MESSAGE, 'donnees.js : le message du déluge est celui de calculer.py')
+    b.close()
+
+
+# ── Scénario A : 3 groupes, les erreurs, les indices, la console ───────────────────────────────────
 def scenario_A(pw, srv, args):
     print('Scénario A : 3 groupes, en direct', flush=True)
     pa = Partie(pw, srv, args, 'A')
     ens = pa.contexte('ens', largeur=1280, hauteur=900)
     ens.goto(BASE + 'binaire/enseignant.html')
+    ok(ens.input_value('#r-duree') == '50', 'durée du jeu : 50 minutes par défaut')
     ens.select_option('#r-groupes', '3')
     ens.click('.ex-preparer button[type=submit]')
     pa.attendre(ens, "!!document.querySelector('.ap-code-seance')")
@@ -259,7 +366,10 @@ def scenario_A(pw, srv, args):
     lettres, G = code.split('-')[0], 3
     table = CALC.tableau(lettres, G)
     ok(pa.serveur.abonnes, 'l\u2019écran de l\u2019enseignant·e ouvre un canal')
+    ok('chrono part tout de suite' in ens.inner_text('#ens'), 'sous « Lancer la partie » : ce que fait le bouton (I13)')
     pa.capture(ens, 'enseignant-pret')
+    codes_direct, codes_secours = codes_enseignant(ens)
+    ok(len(codes_direct) == len(codes_secours) == 9 and not set(codes_direct.values()) & set(codes_secours.values()), 'en direct : codes de passage tirés du secret de l\u2019écran, et codes « jamais relié » à part')
     postes = {}
     for g in (1, 2, 3):
         p = pa.contexte(f'p{g}', calme=(g != 1))
@@ -270,107 +380,125 @@ def scenario_A(pw, srv, args):
         p.click('#td-entree button[type=submit]')
         pa.attendre(p, "!!document.getElementById('q1')")
         postes[g] = p
-    # jumeaux : le générateur de la page = celui de calculer.py
-    for g in (1, 2, 3):
-        v = valeurs(postes[g], lettres, G, g)
-        t = morceaux_de(table, g)
-        ok(all(v[k]['reponse'] == t[k]['reponse'] for k in ('td1', 'td2', 'td3', 'couleur', 'mains')), f'groupe {g} : valeurs de la page = calculer.py')
-    # le faux TD : erreurs typiques, coups de pouce, puis juste
+    v1 = valeurs(lettres, G, 1)
+    tous = [valeurs(lettres, G, g) for g in (1, 2, 3)]
+    secrets = [v['couleur']['reponse'] for v in tous] + [format(table['cle_finale'], 'b'), table['position'][0], 'M1'] + list(codes_direct.values())
+    console_vide(postes[1], secrets, 'console au départ')
+    # le faux TD : « À retenir », erreurs typiques, un coup de pouce par essai faux
     p1 = postes[1]
-    v1 = valeurs(p1, lettres, G, 1)
+    ok('À retenir' in p1.inner_text('.td-encadre') and '1\u00a0024' in p1.inner_text('.td-encadre'), 'faux TD : un encadré « À retenir » (kilo = 1 000, kibi = 1 024) (I10)')
+    ok('et l\u2019inverse' not in p1.inner_text('.td-criteres') and "et l'inverse" not in p1.inner_text('.td-criteres'), 'faux TD : le « Je sais » ne promet que ce que les questions font travailler (I10)')
+    ok(p1.is_hidden('#q1 >> text=Un coup de pouce'), 'faux TD : aucun coup de pouce avant un essai')
     a = v1['td1']['a']
     p1.fill('#td-r1', str(a * 1024)); p1.click('#q1 .td-principal')
     ok('kibi' in p1.inner_text('#q1'), 'faux TD : ×1024 → retour « kibi »')
     p1.click('#q1 >> text=Un coup de pouce')
-    ok(p1.is_visible('#q1 .td-aide >> nth=0'), 'faux TD : coup de pouce après une erreur')
+    ok(p1.is_visible('#q1 .td-aide >> nth=0') and p1.is_hidden('#q1 >> text=Un autre coup de pouce'), 'faux TD : un coup de pouce par essai faux (I2)')
+    ok(str(v1['td1']['reponse']) not in p1.inner_text('#q1').replace('\u202f', '').replace(' ', '').split('Coupdepouce')[-1], 'faux TD : le coup de pouce ne donne pas la réponse (B2)')
     pa.capture(p1, 'td-erreur', plein=False)
     ens.click('text=Lancer la partie')
     pa.pause(ens, 300)
     for g in (1, 2, 3):
-        jouer_td(pa, postes[g], valeurs(postes[g], lettres, G, g))
+        jouer_td(pa, postes[g], tous[g - 1])
     pa.capture(p1, 'td-fini', plein=False)
-    # la bascule : tous ont fini le faux TD
     pa.attendre(p1, "document.body.classList.contains('ex-deregle') || !!document.querySelector('.ex-bascule')", quoi='dérèglement')
     p1.wait_for_timeout(900)
     pa.capture(p1, 'bascule-deregle', plein=False)
-    ouvrir = pa.attendre(p1, "!!document.querySelector('.ex-bascule .ap-bt:not([hidden])')", 20, 'message du Margouillat')
+    pa.attendre(p1, "!!document.querySelector('.ex-bascule .ap-bt:not([hidden])')", 20, 'message du Margouillat')
     pa.capture(p1, 'bascule-message', plein=False)
     ok('Ne dites rien au prof' in p1.inner_text('.ex-bascule'), 'bascule : le message du Margouillat')
-    ok(p1.evaluate("getComputedStyle(document.querySelector('.ex-invisible')).color === getComputedStyle(document.querySelector('.ex-bascule')).backgroundColor"), 'bascule : la trace invisible a la couleur du fond')
     for g in (1, 2, 3):
         ouvrir_dossier(pa, postes[g])
     ok(re.search(r'\d\d:\d\d', p1.inner_text('#ex-chrono')) is not None, 'le compte à rebours apparaît à la bascule')
 
-    # verrou 1 : erreurs et indices
+    # verrou 1 : la trace visible (I8), le second chemin (I9), les erreurs et les indices
     rgb = v1['couleur']['rgb']
     ok(p1.evaluate("document.querySelector('.ex-photo-marg .ex-marg-corps').getAttribute('style')").replace(' ', '') == f'fill:rgb({rgb[0]},{rgb[1]},{rgb[2]});', 'verrou 1 : la couleur est écrite en rgb() dans le style')
+    ok(p1.is_visible('.ex-trace') and 'code de cette page' in p1.inner_text('.ex-trace'), 'verrou 1 : une trace visible mène au code de la page, et reste à l\u2019écran (I8)')
+    ok(p1.evaluate("getComputedStyle(document.querySelector('.ex-invisible-marg')).color === getComputedStyle(document.querySelector('.ex-photo-marg')).backgroundColor"), 'verrou 1 : le texte caché a la couleur du cadre')
+    sel = p1.evaluate("() => { const f = document.querySelector('.ex-photo-marg'); getSelection().selectAllChildren(f); const t = getSelection().toString(); getSelection().removeAllRanges(); return t; }")
+    ok(f'rgb({rgb[0]}, {rgb[1]}, {rgb[2]})' in sel, 'verrou 1 : sans inspecteur, sélectionner le cadre montre le style (I9, essayé)')
     ok(v1['couleur']['reponse'].lower() not in p1.content().lower(), 'verrou 1 : le mot de passe n\u2019est pas dans la page')
     soumettre(pa, p1)
-    ok('premier essai' in texte(p1) or 'Écris d' in texte(p1), 'verrou 1 : un envoi vide ne compte pas et le dit')
+    ok('Écris d\u2019abord une réponse' in texte(p1) and 'indice' not in p1.inner_text('.ex-retour'), 'verrou 1 : un envoi vide ne compte pas, sans inviter à tricher')
     ok(p1.is_hidden('.ex-bt-indice'), 'verrou 1 : aucun indice avant un premier essai')
     p1.fill('#rep-couleur', f'{rgb[0]} {rgb[1]} {rgb[2]}'); soumettre(pa, p1)
     ok('en décimal' in texte(p1), 'verrou 1 : rgb décimal → retour « en décimal »')
+    ok(indices_ouverts(pa, p1) == 1, 'verrou 1 : un essai faux, un indice (I2)')
     faux = v1['couleur']['reponse'][:3] + ('00' if v1['couleur']['reponse'][3:5] != '00' else '11') + v1['couleur']['reponse'][5:]
     p1.fill('#rep-couleur', faux); soumettre(pa, p1)
     ok('Rouge : juste' in texte(p1) and 'Vert : pas encore' in texte(p1), 'verrou 1 : retour composante par composante')
-    for _ in range(3):
-        p1.click('.ex-bt-indice'); pa.pause(p1, 80)
-    ok(p1.locator('.ex-indice').count() == 3 and p1.is_hidden('.ex-bt-indice'), 'verrou 1 : trois indices, puis plus rien')
-    ok(v1['couleur']['reponse'] not in p1.inner_text('.ex-aide'), 'verrou 1 : aucun indice ne donne la réponse')
+    sans_zero = v1['couleur']['reponse'][1:].lstrip('0') if v1['couleur']['reponse'][1] == '0' else v1['couleur']['reponse'][2:]
+    p1.fill('#rep-couleur', '#' + sans_zero); soumettre(pa, p1)
+    ok('zéro devant' in texte(p1), 'verrou 1 : cinq chiffres → « un zéro devant » (I6)')
+    ok(indices_ouverts(pa, p1) == 3 and p1.is_hidden('.ex-bt-indice'), 'verrou 1 : trois essais faux, trois indices, puis plus rien')
+    ok('Si l\u2019inspecteur ne s\u2019ouvre pas' in p1.inner_text('.ex-aide') and '#FAA009' in p1.inner_text('.ex-aide'), 'verrou 1 : l\u2019indice 2 donne un second chemin ; l\u2019exemple est celui de calculer.py')
+    sans_reponse_de_la_partie(p1, table, 'verrou 1')
     pa.capture(p1, 'verrou1-indices')
     jouer_couleur(pa, p1, v1)
     for g in (2, 3):
-        jouer_couleur(pa, postes[g], valeurs(postes[g], lettres, G, g))
+        jouer_couleur(pa, postes[g], tous[g - 1])
 
-    # verrou 2 : erreurs et indices
+    # verrou 2 : les mains
     x = v1['mains']['reponse']
+    legendes = [int(t) for t in p1.locator('.ex-legende').all_inner_texts() if t.strip().isdigit()]
+    ok(not set(legendes[1:]) & {v['mains']['reponse'] for v in tous}, f'verrou 2 : la seconde légende n\u2019est la réponse d\u2019aucun groupe (I4) {legendes}')
     pa.capture(p1, 'verrou2-mains')
     p1.fill('#rep-mains', str(bin(x).count('1'))); soumettre(pa, p1)
     ok('compté les doigts' in texte(p1), 'verrou 2 : compter les doigts → retour')
-    inv = int(format(x, '05b')[::-1], 2)
-    if inv != x:
-        p1.fill('#rep-mains', str(inv)); soumettre(pa, p1)
-        ok('autre sens' in texte(p1), 'verrou 2 : bits à l\u2019envers → retour')
-    for _ in range(3):
-        p1.click('.ex-bt-indice'); pa.pause(p1, 80)
-    ok(p1.locator('.ex-indice').count() == 3, 'verrou 2 : trois indices')
+    p1.fill('#rep-mains', format(x, 'b')); soumettre(pa, p1)
+    ok('en binaire' in texte(p1), 'verrou 2 : la bonne réponse en binaire → « en binaire » (I6, R27)')
+    p1.fill('#rep-mains', '40'); soumettre(pa, p1)
+    ok(indices_ouverts(pa, p1) == 3, 'verrou 2 : trois essais faux, trois indices')
+    ok('= 11.' in p1.inner_text('.ex-aide'), 'verrou 2 : l\u2019exemple est 11 (jamais une réponse : B1)')
+    sans_reponse_de_la_partie(p1, table, 'verrou 2')
     pa.capture(p1, 'verrou2-indices')
     jouer_mains(pa, p1, v1)
-    garde = p1.inner_text('#ex-carnet')
-    ok('Nombre gardé' in garde, 'verrou 2 : le nombre gardé est dans le carnet')
+    ok('Nombre gardé' in p1.inner_text('#ex-carnet'), 'verrou 2 : le nombre gardé est dans le carnet')
     for g in (2, 3):
-        jouer_mains(pa, postes[g], valeurs(postes[g], lettres, G, g))
+        jouer_mains(pa, postes[g], tous[g - 1])
 
     # verrou 3 : la fresque
     t1 = morceaux_de(table, 1)
+    ok('Aucun autre groupe' in p1.inner_text('#ex-classe') and 'ouvert pour' not in p1.inner_text('#ex-classe'), 'verrou 3 : « La classe » ne dit pas le verrou ouvert (B3)')
     soumettre(pa, p1)
     ok('toute blanche' in texte(p1), 'verrou 3 : bande vide → retour')
     p1.locator('.ex-pixel').first.click(); soumettre(pa, p1)
     ok('pixel' in texte(p1), 'verrou 3 : pixels faux → nombre de pixels à revoir par ligne')
-    for _ in range(3):
-        p1.click('.ex-bt-indice'); pa.pause(p1, 80)
+    p1.locator('.ex-pixel').nth(1).click(); soumettre(pa, p1)
+    ok(indices_ouverts(pa, p1) == 3, 'verrou 3 : trois essais faux, trois indices')
+    ok('9D3B' in p1.inner_text('.ex-aide') and 'D = 13' in p1.inner_text('.ex-aide'), 'verrou 3 : exemples hors de la fresque (D, 9D3B)')
+    jouer_fresque(pa, postes[2], sorted(morceaux_de(table, 2)['fresque'].items()))
+    pa.attendre(p1, "document.getElementById('ex-classe').innerText.includes('A déjà rendu son morceau')", quoi='B3 : « a déjà rendu son morceau »')
+    ok('ouvert' not in p1.inner_text('#ex-classe'), 'verrou 3 : un morceau rendu n\u2019est pas dit « ouvert » (B3, R26)')
     jouer_fresque(pa, p1, sorted(t1['fresque'].items()))
-    pa.attendre(p1, "document.getElementById('ex-scene').innerText.includes('Ton morceau est rendu')", quoi='fresque rendue (attente)')
+    pa.attendre(p1, "document.getElementById('ex-scene').innerText.includes('Ton morceau est juste')", quoi='fresque rendue (attente)')
+    pa.attendre(p1, "document.getElementById('ex-scene').innerText.includes('a compté ton morceau')", quoi='R26 : « compté » quand l\u2019écran l\u2019a compté')
     pa.attendre(p1, "document.getElementById('ex-scene').innerText.includes('Cherchent encore')", quoi='liste des groupes qui cherchent')
+    ok('reçu' not in texte(p1).lower(), 'en direct : pas de reçu à dicter')
     pa.capture(p1, 'verrou3-attente')
     pa.capture(ens, 'enseignant-fresque')
-    for g in (2, 3):
-        jouer_fresque(pa, postes[g], sorted(morceaux_de(table, g)['fresque'].items()))
+    jouer_fresque(pa, postes[3], sorted(morceaux_de(table, 3)['fresque'].items()))
     pa.attendre(p1, "document.getElementById('ex-scene').innerText.includes('La fresque est complète')", quoi='fresque ouverte')
     pa.capture(p1, 'verrou3-fresque')
     for g in (1, 2, 3):
         suivant(pa, postes[g])
 
-    # verrou 4 : le déluge (le groupe 1 a l'accent)
+    # verrou 4 : le déluge (chaque groupe a un caractère accentué) ; la casse compte (B4, R27)
     car1 = [c for _, c in sorted(t1['deluge'].items())]
-    faux = ['E' if c == 'É' else c for c in car1]
-    jouer_deluge(pa, p1, faux)
-    ok('un seul caractère' in texte(p1), 'verrou 4 : « E » pour « É » → deux octets, un caractère')
-    for _ in range(3):
-        p1.click('.ex-bt-indice'); pa.pause(p1, 80)
-    ok('accent' in p1.inner_text('.ex-aide'), 'verrou 4 : l\u2019indice attire l\u2019œil sur l\u2019accent')
+    ok(any(len(c.encode()) > 1 for c in car1), 'verrou 4 : le groupe 1 a un caractère accentué (I5)')
+    jouer_deluge(pa, p1, ['E' if c == 'É' else c for c in car1])
+    ok('un seul caractère' in texte(p1), 'verrou 4 : « E » pour « É » → deux octets, un seul caractère')
+    indices_ouverts(pa, p1)
+    i1 = p1.locator('.ex-indice').first.inner_text()
+    ok('plus d\u2019octets que de cases' in i1 and 'accent' not in i1, 'verrou 4 : l\u2019indice 1 parle de ce qu\u2019on voit, pas d\u2019un accent invisible (I11)')
+    jouer_deluge(pa, p1, [c.lower() for c in car1])
+    ok('majuscule près' in texte(p1) and 'La fresque' not in texte(p1) and 'Ton morceau' not in texte(p1), 'verrou 4 : en minuscules → refusé, retour « à la majuscule près » (B4, R27)')
+    p1.query_selector_all('.ex-case')[0].fill('?'); soumettre(pa, p1)
+    ok(indices_ouverts(pa, p1) == 3, 'verrou 4 : trois indices')
+    ok('6F 6B 21' in p1.inner_text('.ex-aide') and 'C3 A7' in p1.inner_text('.ex-aide'), 'verrou 4 : exemples hors du message (ok!, ç)')
     pa.capture(p1, 'verrou4-deluge')
-    jouer_deluge(pa, p1, [c.lower() if c == 'É' else c for c in car1])
+    jouer_deluge(pa, p1, car1)
     for g in (2, 3):
         jouer_deluge(pa, postes[g], [c for _, c in sorted(morceaux_de(table, g)['deluge'].items())])
     pa.attendre(p1, "document.getElementById('ex-scene').innerText.includes('Le message est complet')", quoi='déluge ouvert')
@@ -379,27 +507,31 @@ def scenario_A(pw, srv, args):
     for g in (1, 2, 3):
         suivant(pa, postes[g])
 
-    # verrou 5 : la position
+    # verrou 5 : chaque groupe a un octet négatif (I5)
     pos1 = t1['position']
-    if 0 in pos1:
-        p1.fill('#oct-0', '244')
-        for k, val in pos1.items():
-            if k:
-                p1.fill(f'#oct-{k}', str(val))
-        soumettre(pa, p1)
-        ok('sans signe' in texte(p1), 'verrou 5 : 244 → « lecture sans signe »')
-    for _ in range(3):
-        p1.click('.ex-bt-indice'); pa.pause(p1, 80)
+    k_neg = min(k for k, v in pos1.items() if v < 0)
+    p1.fill(f'#oct-{k_neg}', str(pos1[k_neg] + 256))
+    for k, val in pos1.items():
+        if k != k_neg:
+            p1.fill(f'#oct-{k}', str(val))
+    soumettre(pa, p1)
+    ok('sans signe' in texte(p1), 'verrou 5 : lecture sans signe → retour')
+    p1.fill(f'#oct-{k_neg}', str(-pos1[k_neg])); soumettre(pa, p1)
+    ok('négatif' in texte(p1), 'verrou 5 : le bon nombre sans son signe → « négatif »')
+    indices_ouverts(pa, p1)
+    sans_reponse_de_la_partie(p1, table, 'verrou 5 (octets)')
     pa.capture(p1, 'verrou5-octets')
     jouer_position(pa, p1, {k: str(v).replace('-', '\u2212') for k, v in pos1.items()})
     for g in (2, 3):
         jouer_position(pa, postes[g], morceaux_de(table, g)['position'])
     pa.attendre(p1, "!!document.getElementById('rep-lat')", quoi='position ouverte')
     lat, lon = table['position']
-    p1.fill('#rep-lat', lat.lstrip('-')); p1.fill('#rep-lon', lon); soumettre(pa, p1); pa.pause(p1, 300)
+    p1.fill('#rep-lat', lat.lstrip('-')); p1.fill('#rep-lon', lon); soumettre(pa, p1); pa.pause(p1, 400)
     ok('signe' in texte(p1), 'verrou 5 : latitude positive → retour sur le signe')
-    p1.fill('#rep-lat', lon); p1.fill('#rep-lon', lat); soumettre(pa, p1); pa.pause(p1, 300)
+    p1.fill('#rep-lat', lon); p1.fill('#rep-lon', lat); soumettre(pa, p1); pa.pause(p1, 400)
     ok('inversées' in texte(p1), 'verrou 5 : latitude et longitude inversées → retour')
+    indices_ouverts(pa, p1)
+    sans_reponse_de_la_partie(p1, table, 'verrou 5 (position)')
     jouer_coffre(pa, p1, lat, lon)
     p1.wait_for_timeout(4200)
     pa.capture(p1, 'verrou5-plan')
@@ -411,33 +543,41 @@ def scenario_A(pw, srv, args):
 
     # verrou 6 : la clé
     cle = table['cle_finale']
-    p1.fill('#rep-cle', str(cle)); soumettre(pa, p1)
-    ok('en décimal' in texte(p1), 'verrou 6 : la bonne somme en décimal → retour')
-    p1.fill('#rep-cle', format(cle - 126, 'b')); soumettre(pa, p1)
-    ok('nom de la salle' in texte(p1), 'verrou 6 : sans la salle → retour')
     gardes = CALC.valeurs_classe(lettres, G)
-    p1.fill('#rep-cle', format(cle - gardes[1], 'b')); soumettre(pa, p1)
-    ok('nombre gardé' in texte(p1), 'verrou 6 : un nombre gardé oublié → retour')
-    for _ in range(3):
-        p1.click('.ex-bt-indice'); pa.pause(p1, 80)
+    for essai, attendu_txt, quoi in (
+            (str(cle), 'en décimal', 'la bonne somme en décimal'),
+            (format(cle, 'X'), 'en hexadécimal', 'la bonne somme en hexadécimal (R27)'),
+            (format(cle - 126, 'b'), 'nom de la salle', 'sans la salle'),
+            (format(cle - gardes[0] - gardes[2], 'b'), 'Il manque 2 nombres gardés', 'deux nombres gardés oubliés (I6)'),
+            (format(cle + 32, 'b'), 'majuscule', '« m1 » en minuscule (B4)'),
+            (format(cle + 1, 'b'), 'Vérifie les deux octets de la salle', 'une erreur non reconnue : le retour n\u2019affirme rien (I6)')):
+        p1.fill('#rep-cle', essai); soumettre(pa, p1)
+        ok(attendu_txt in texte(p1) and 'colonne par colonne' not in texte(p1), f'verrou 6 : {quoi} → « {attendu_txt} »')
+    indices_ouverts(pa, p1)
+    ok('= 129 =' in p1.inner_text('.ex-aide'), 'verrou 6 : l\u2019exemple (129) n\u2019est jamais une clé')
+    sans_reponse_de_la_partie(p1, table, 'verrou 6')
     pa.capture(p1, 'verrou6-indices')
     jouer_cle(pa, p1, format(cle, 'b'))
     pa.attendre(p1, "document.getElementById('ex-scene').innerText.includes('Ta clé est la bonne')", quoi='clé juste, attente')
-    jouer_cle(pa, postes[2], format(cle, 'b'))
+    jouer_cle(pa, postes[2], '0b' + format(cle, 'b'))
     jouer_cle(pa, postes[3], ' '.join(re.findall('.{1,4}', format(cle, '012b'))))
-    pa.attendre(p1, "document.getElementById('ex-scene').innerText.includes('Désamorcée')", quoi='finale')
+    pa.attendre(p1, "document.getElementById('ex-scene').innerText.includes('Désamorcée')", quoi='finale (0b… accepté)')
+    ok('jamais eu de bombe' in texte(p1), 'finale : « C\u2019était un jeu »')
     pa.capture(p1, 'finale')
+    pa.attendre(ens, "document.getElementById('ens').innerText.includes('Partie finie')", quoi='chrono : « Partie finie »')
     pa.capture(ens, 'enseignant-fin')
     ok('désamorcé par toute la classe' in ens.inner_text('#ens'), 'l\u2019écran de l\u2019enseignant·e voit la fin')
-    # ce qui est passé sur le canal : des numéros et de l'avancement, jamais une réponse
+    # ce qui est passé sur le canal : des numéros et de l'avancement, des empreintes ; jamais une réponse ni un code
     envois = []
     for g in (1, 2, 3):
         envois += postes[g].evaluate('window.__fauxTempsReel.envois')
-    toutes = json.dumps(envois)
     ok(all(m.get('t') in ('rendu', 'bonjour') for m in envois), 'les postes n\u2019envoient que « rendu » et « bonjour »')
-    ok(lat not in toutes and v1['couleur']['reponse'] not in toutes and format(cle, 'b') not in toutes, 'aucune réponse ne passe sur le canal')
+    tout = json.dumps([m for _, m in pa.serveur.diffusions])
+    ok(lat not in tout and v1['couleur']['reponse'] not in tout and format(cle, 'b') not in tout, 'aucune réponse ne passe sur le canal')
+    ok(not any(c in tout for c in codes_direct.values()) and '"pc"' in tout, 'les codes de passage ne passent pas sur le canal : seulement leurs empreintes')
     cli = p1.evaluate('window.__fauxTempsReel.clients')
     ok(cli and cli[0]['apikey'].startswith('sb_publishable_'), 'la clé envoyée est la clé « publishable »')
+    console_vide(postes[2], [v['couleur']['reponse'] for v in (tous[0], tous[2])] + [format(table['cle_finale'], 'b')] + list(codes_direct.values()), 'console en fin de partie (groupe 2)')
     pa.fermer()
 
 
@@ -461,30 +601,33 @@ def scenario_B(pw, srv, args):
         pa.attendre(p, "!!document.getElementById('q1')")
         postes[g] = p
     pa.attendre(ens, "document.querySelectorAll('.ex-table-groupes tbody tr').length === 8 && ![...document.querySelectorAll('.ex-table-groupes tbody td:nth-child(2)')].some(t => t.textContent === 'pas vu')", quoi='8 postes en ligne')
+    ok(ens.locator('.ex-champ-recu').count() == 0, 'en direct : pas de champ « Reçu » pour un poste relié (suite 10)')
     pa.capture(ens, 'enseignant-8-postes')
     ens.click('text=Lancer la partie')
     for g in range(1, 8):
-        jouer_td(pa, postes[g], valeurs(postes[g], lettres, G, g))
-    # le groupe 8 ne finit pas son TD : la bascule se déclenche à la main
+        jouer_td(pa, postes[g], valeurs(lettres, G, g))
     pa.pause(ens, 400)
     ens.click('text=Déclencher la bascule maintenant')
     for g in range(1, 9):
         ouvrir_dossier(pa, postes[g])
     ok(postes[8].is_visible('#ex-scene'), 'groupe 8 : bascule forcée sans avoir fini le TD')
-    for g in range(1, 9):
-        v = valeurs(postes[g], lettres, G, g)
-        jouer_couleur(pa, postes[g], v)
-    # rechargement en cours de partie (groupe 3, au verrou 2)
+    # R26 : l'enseignant·e valide le verrou 1 du groupe 8 : le message dit lequel, et le verrou affiché est le suivant
+    ens.once('dialog', lambda d: d.accept())
+    ens.locator('.ex-table-groupes tbody tr').nth(7).locator('text=Valider l\u2019étape à la main').click()
+    pa.attendre(postes[8], "document.getElementById('ex-scene').innerText.includes('compte le verrou 1 comme ouvert')", quoi='R26 : validation à la main dite')
+    ok('Les mains' in texte(postes[8]) and 'Ce verrou a été ouvert' not in texte(postes[8]), 'validation à la main : « le verrou 1 », en tête du verrou 2 (B3)')
+    pa.capture(postes[8], 'valide-a-la-main', plein=False)
+    for g in range(1, 8):
+        jouer_couleur(pa, postes[g], valeurs(lettres, G, g))
     postes[3].reload()
     pa.attendre(postes[3], "!!document.getElementById('rep-mains')", quoi='groupe 3 rechargé : reprend au verrou 2')
     ok('verrou 2' in postes[3].inner_text('#ex-scene').lower(), 'rechargement : même verrou, mêmes valeurs')
-    # le groupe 4 tombe en panne : l'enseignant·e valide son verrou 2 à la main
     pa.serveur.deconnecter('p4'); postes[4].close()
     pa.pause(ens, 300)
+    ens.once('dialog', lambda d: d.accept())
     ens.locator('.ex-table-groupes tbody tr').nth(3).locator('text=Valider l\u2019étape à la main').click()
     for g in (1, 2, 3, 5, 6, 7, 8):
-        jouer_mains(pa, postes[g], valeurs(postes[g], lettres, G, g))
-    # le groupe 4 reprend sur un AUTRE ordinateur (contexte neuf, mémoire vide), par son numéro
+        jouer_mains(pa, postes[g], valeurs(lettres, G, g))
     p4 = pa.contexte('p4b')
     p4.goto(BASE + f'binaire/?s={code}')
     p4.fill('#champ-groupe', '4'); p4.click('#td-entree button[type=submit]')
@@ -495,8 +638,12 @@ def scenario_B(pw, srv, args):
     ok('verrou 3' in p4.inner_text('#ex-scene').lower(), 'reprise sur un autre ordinateur : au verrou 3, par l\u2019état de la classe')
     postes[4] = p4
     pa.capture(p4, 'reprise-autre-poste', plein=False)
-    # fresque : le groupe 6 est retiré ; un groupe qui a fini prend son morceau
-    for g in (1, 2, 3, 4, 5, 7, 8):
+    # R26 : le morceau du groupe 8 validé à la main
+    ens.once('dialog', lambda d: d.accept())
+    ens.locator('.ex-table-groupes tbody tr').nth(7).locator('text=Valider l\u2019étape à la main').click()
+    pa.attendre(postes[8], "document.getElementById('ex-scene').innerText.includes('a compté le morceau de ton groupe')", quoi='R26 : morceau validé à la main, dit')
+    pa.attendre(postes[5], "document.getElementById('ex-classe').innerText.includes('A déjà rendu son morceau : le groupe 8')", quoi='B3 : les autres lisent « a rendu son morceau »')
+    for g in (1, 2, 3, 4, 5, 7):
         jouer_fresque(pa, postes[g], sorted(morceaux_de(table, g)['fresque'].items()))
     ens.once('dialog', lambda d: d.accept())
     ens.locator('.ex-table-groupes tbody tr').nth(5).locator('button:text-is("Retirer")').click()
@@ -511,7 +658,6 @@ def scenario_B(pw, srv, args):
     actifs = [1, 2, 3, 4, 5, 7, 8]
     for g in actifs:
         suivant(pa, postes[g])
-    # déluge, position : le groupe 6 retiré, ses morceaux pris par le groupe 1
     for g in actifs:
         jouer_deluge(pa, postes[g], [c for _, c in sorted(morceaux_de(table, g)['deluge'].items())])
     pa.attendre(postes[1], "document.getElementById('ex-scene').innerText.includes('Décoder le morceau du groupe 6')", quoi='orphelin déluge')
@@ -531,6 +677,14 @@ def scenario_B(pw, srv, args):
     pa.capture(postes[2], 'plan-obscur')
     for g in actifs:
         suivant(pa, postes[g], 'Aller au boîtier')
+    # codes de passage en direct : un code « jamais relié » ne marche pas sur un poste relié ; un vrai code, si
+    p3 = postes[3]
+    direct, secours = codes_enseignant(ens)
+    p3.fill('#ex-passage', secours['Verrou 1, la couleur (après le faux TD)']); p3.click('.ex-passage button')
+    pa.attendre(p3, "document.querySelector('.ex-passage').innerText.includes('n\u2019ouvre rien')", quoi='code « sans réseau » refusé sur un poste relié')
+    p3.fill('#ex-passage', direct['Verrou 1, la couleur (après le faux TD)']); p3.click('.ex-passage button')
+    pa.attendre(p3, "document.querySelector('.ex-passage').innerText.includes('déjà passé cette porte')", quoi='R26 : vrai code, porte déjà passée')
+    ok('Le boîtier' in texte(p3), 'un code de passage ne fait jamais reculer')
     # le chrono arrive à zéro : prolongation, rien n'explose
     for _ in range(21):
         ens.click('button:text-is("\u2212 1 min")')
@@ -539,18 +693,31 @@ def scenario_B(pw, srv, args):
     ok('Prolongation' in ens.inner_text('#ens'), 'chrono à zéro : l\u2019écran de l\u2019enseignant·e aussi')
     pa.capture(postes[1], 'prolongation', plein=False)
     pa.capture(ens, 'enseignant-prolongation')
-    gardé6 = ens.locator('.ex-table-groupes tbody tr').nth(5).inner_text()
-    ok(CALC.valeurs_classe(lettres, G)[5] is not None and 'retiré' in gardé6, 'groupe retiré : son nombre gardé est montré à l\u2019enseignant·e')
+    garde6 = ens.locator('.ex-table-groupes tbody tr').nth(5).inner_text()
+    g6 = CALC.valeurs_groupe(lettres, G, 6)['garde']
+    t6 = {'hexadécimal': format(g6['nombre'], '02X'), 'binaire': format(g6['nombre'], '05b'), 'décimal': str(g6['nombre'])}[g6['base']]
+    ok('retiré' in garde6 and t6 in garde6, 'groupe retiré : son nombre gardé est montré à l\u2019enseignant·e')
+    # projection : ni idée à trouver, ni retard par groupe (I7)
+    ens.click('text=Projeter (sans codes ni réglages)')
+    pa.pause(ens, 300)
+    proj = ens.inner_text('body')
+    ok('Codes de passage' not in proj and 'Groupe ' not in proj and 'manquent' not in proj, 'projection : ni codes, ni actions, ni ligne par groupe (I7)')
+    ok(not re.search(r'ASCII|complément|binaire sur les doigts|UTF', proj), 'projection : aucune idée à trouver n\u2019est écrite (I7)')
+    pa.capture(ens, 'enseignant-projection', plein=False)
+    ens.click('text=Quitter la projection')
     cle = format(table['cle_finale'], 'b')
     for g in actifs:
         jouer_cle(pa, postes[g], cle)
     pa.attendre(postes[1], "document.getElementById('ex-scene').innerText.includes('Désamorcée')", quoi='finale à 8 (7 actifs)')
+    pa.attendre(postes[6], "!!document.getElementById('ex-scene') && document.getElementById('ex-scene').innerText.includes('Désamorcée')", quoi='le groupe retiré voit aussi la fin (suite 3)')
     pa.capture(postes[1], 'finale-1920', plein=False)
-    # projection
-    ens.click('text=Projeter (sans codes ni réglages)')
+    ok('Partie finie' in ens.inner_text('#ens') and 'Prolongation :' not in ens.inner_text('#ens-chrono-lib'), 'fin : « Partie finie », plus « Prolongation » (suite 9)')
+    ok('7 groupes sur 7 ont la clé' not in ens.inner_text('#ens') and 'désamorcé par toute la classe' in ens.inner_text('#ens'), 'fin : l\u2019écran le dit')
+    # l'écran de l'enseignant·e sur un téléphone : rien ne défile de côté (I13)
+    ens.set_viewport_size({'width': 320, 'height': 900})
     pa.pause(ens, 300)
-    ok('Codes de passage' not in ens.inner_text('#ens'), 'projection : ni codes de passage ni actions')
-    pa.capture(ens, 'enseignant-projection', plein=False)
+    ok(ens.evaluate('document.documentElement.scrollWidth') <= 320, f'écran de l\u2019enseignant·e à 320 px : pas de défilement de côté ({ens.evaluate("document.documentElement.scrollWidth")} px)')
+    pa.capture(ens, 'enseignant-320')
     pa.fermer()
 
 
@@ -568,8 +735,8 @@ def scenario_C(pw, srv, args):
     lettres, G = code.split('-')[0], 2
     table = CALC.tableau(lettres, G)
     ok('sansreseau' in ens.inner_text('.ex-ens-tete'), 'sans réseau : le lien des postes le dit')
-    ens.click('summary')
-    codes = {li.split(' ', 1)[1]: li.split(' ', 1)[0] for li in ens.locator('details li').all_inner_texts()}
+    codes, secours = codes_enseignant(ens)
+    ok(len(codes) == 9 and not secours and 'se calculent à partir du code' in ens.inner_text('details'), 'sans réseau : une seule liste de codes, et sa limite dite')
     ens.click('text=Lancer la partie')
     postes = {}
     for g in (1, 2):
@@ -580,34 +747,42 @@ def scenario_C(pw, srv, args):
     ok(not pa.serveur.abonnes, 'sans réseau : aucun canal ouvert')
     pa.capture(postes[1], 'td-768', plein=False)
     for g in (1, 2):
-        jouer_td(pa, postes[g], valeurs(postes[g], lettres, G, g))
+        jouer_td(pa, postes[g], valeurs(lettres, G, g))
         ouvrir_dossier(pa, postes[g])
     ok('sans réseau' in postes[1].inner_text('#ex-mode').lower(), 'sans réseau : l\u2019écran le dit')
-    ok('temps est au tableau' in postes[1].inner_text('#ex-chrono'), 'sans réseau : le temps est au tableau')
+    ok('écran de ton enseignant' in postes[1].inner_text('#ex-chrono'), 'sans réseau : le temps est sur l\u2019écran de l\u2019enseignant·e')
     for g in (1, 2):
-        v = valeurs(postes[g], lettres, G, g)
+        v = valeurs(lettres, G, g)
         jouer_couleur(pa, postes[g], v); jouer_mains(pa, postes[g], v)
         jouer_fresque(pa, postes[g], sorted(morceaux_de(table, g)['fresque'].items()))
+    ok('n\u2019est compté qu\u2019une fois ton reçu tapé' in texte(postes[1]), 'sans réseau : le morceau n\u2019est pas dit « compté » (R26)')
     recu = postes[1].inner_text('.ex-recu').split(':')[-1].strip()
     pa.capture(postes[1], 'attente-768')
     ens.locator('.ex-champ-recu').nth(0).fill(recu)
     ens.locator('.ex-recu-form button').nth(0).click()
     pa.pause(ens, 200)
     ok('morceau rendu' in ens.locator('.ex-table-groupes tbody tr').nth(0).inner_text(), 'sans réseau : le reçu dicté valide le morceau')
-    porte = [v for k, v in codes.items() if k.startswith('Verrou 3 : la fresque assemblée')][0]
+    porte = codes['Verrou 3 : la fresque assemblée']
     for g in (1, 2):
         postes[g].fill('#ex-passage', porte.lower()); postes[g].click('.ex-passage button')
         pa.attendre(postes[g], "document.getElementById('ex-scene').innerText.includes('La fresque est complète')", quoi='code de passage → fresque')
     postes[1].fill('#ex-passage', 'ZZZZ'); postes[1].click('.ex-passage button')
-    ok('n\u2019ouvre rien' in postes[1].inner_text('.ex-passage'), 'code de passage faux → refusé')
-    porte5 = [v for k, v in codes.items() if k.startswith('Verrou 5 : les huit')][0]
+    pa.attendre(postes[1], "document.querySelector('.ex-passage').innerText.includes('n\u2019ouvre rien')", quoi='code de passage faux → refusé')
+    porte5 = codes['Verrou 5 : les huit octets assemblés (pour le verrou 6, la classe retape la position)']
     postes[2].fill('#ex-passage', porte5); postes[2].click('.ex-passage button')
     pa.attendre(postes[2], "!!document.getElementById('rep-lat')", quoi='code de passage → position assemblée')
     lat, lon = table['position']
     jouer_coffre(pa, postes[2], lat, lon)
     suivant(pa, postes[2], 'Aller au boîtier')
     jouer_cle(pa, postes[2], format(table['cle_finale'], 'b'))
-    pa.attendre(postes[2], "document.getElementById('ex-scene').innerText.includes('Désamorcée')", quoi='finale sans réseau')
+    pa.attendre(postes[2], "document.getElementById('ex-scene').innerText.includes('Ta clé est la bonne')", quoi='clé juste, sans réseau')
+    ok('Désamorcée' not in texte(postes[2]) and 'Ton reçu' in texte(postes[2]), 'sans réseau : la clé d\u2019un groupe n\u2019annonce pas la fin de la classe (R26) ; reçu à dicter')
+    recu6 = postes[2].inner_text('.ex-recu').split(':')[-1].strip()
+    ens.locator('.ex-champ-recu').nth(1).fill(recu6); ens.locator('.ex-recu-form button').nth(1).click()
+    pa.pause(ens, 200)
+    ok('clé trouvée' in ens.locator('.ex-table-groupes tbody tr').nth(1).inner_text(), 'sans réseau : le reçu de la clé est compté')
+    postes[2].fill('#ex-passage', codes['La fin, quand toute la classe a la clé (sans réseau)']); postes[2].click('.ex-passage button')
+    pa.attendre(postes[2], "document.getElementById('ex-scene').innerText.includes('Désamorcée')", quoi='code « La fin » → finale sans réseau')
     pa.capture(postes[2], 'finale-768')
     pa.fermer()
 
@@ -617,6 +792,7 @@ def main():
     ap.add_argument('--captures')
     ap.add_argument('--site')
     ap.add_argument('--seul')
+    ap.add_argument('--codes', type=int, default=1500, help='codes de partie pour la règle R25 (scénario J)')
     args = ap.parse_args()
     if args.captures:
         os.makedirs(args.captures, exist_ok=True)
@@ -624,7 +800,7 @@ def main():
     time.sleep(0.8)
     try:
         with sync_playwright() as pw:
-            for nom, f in (('A', scenario_A), ('B', scenario_B), ('C', scenario_C)):
+            for nom, f in (('J', scenario_J), ('A', scenario_A), ('B', scenario_B), ('C', scenario_C)):
                 if args.seul and args.seul != nom:
                     continue
                 f(pw, srv, args)

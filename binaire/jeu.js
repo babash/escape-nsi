@@ -1,24 +1,28 @@
 /* « Le Margouillat a parlé » : la définition du jeu et le générateur des valeurs (MIT, Babash - NSI Tani Malandi).
    Chargé par la page des postes ET par l'écran de l'enseignant·e. Le générateur est le jumeau exact de
    source/calculer.py (les tests comparent les deux). Aucune réponse fixe n'est écrite ici en clair :
-   la salle et la position sont dans le coffre chiffré de donnees.js, qui ne s'ouvre qu'avec la bonne position. */
+   la salle et la position sont dans le coffre chiffré de donnees.js, qui ne s'ouvre qu'avec la bonne position.
+   Sur la page des postes, eleve.js retire ensuite tous ces objets de window : rien d'utile dans la console. */
 (function (R) {
   'use strict';
   const E = R.Escape;
+  const DON = R.ESCAPE_BINAIRE_DONNEES;     // gardé ici : la page des postes retire l'objet global
   const J = R.Binaire = {};
+  J.DON = DON;
 
   J.DEF = {
     id: 'binaire',
     titre: 'Le Margouillat a parlé',
-    duree: 40,      // minutes, réglable
+    duree: 50,      // minutes de jeu (compte à rebours de la classe), réglable
     bascule: 4,     // minutes avant la bascule, réglable
     etapes: [
       { id: 'td', type: 'poste', nom: 'Le faux TD', court: 'TD' },
       { id: 'couleur', type: 'poste', nom: 'La couleur', verrou: 1 },
       { id: 'mains', type: 'poste', nom: 'Les mains', verrou: 2 },
       { id: 'fresque', type: 'classe', nom: 'La fresque', verrou: 3, morceaux: 16 },
-      { id: 'deluge', type: 'classe', nom: 'Le déluge', verrou: 4, morceaux: 32 },
-      { id: 'position', type: 'classe', nom: 'La position', verrou: 5, morceaux: 8 },
+      { id: 'deluge', type: 'classe', nom: 'Le déluge', verrou: 4, morceaux: DON.deluge.length },
+      // la position : 4 morceaux, chacun une paire (un octet de la latitude, le même de la longitude)
+      { id: 'position', type: 'classe', nom: 'La position', verrou: 5, morceaux: 4 },
       { id: 'boitier', type: 'final', nom: 'Le boîtier', verrou: 6 },
     ],
     // les portes que l'enseignant·e peut ouvrir par un code de passage (sans réseau, reprise sur un autre ordinateur)
@@ -31,6 +35,7 @@
       { id: 'deluge-ouvert', etape: 4, ouvre: true, nom: 'Verrou 4 : le message assemblé' },
       { id: 'position', etape: 5, nom: 'Verrou 5, la position : les octets du groupe' },
       { id: 'position-ouverte', etape: 5, ouvre: true, nom: 'Verrou 5 : les huit octets assemblés (pour le verrou 6, la classe retape la position)' },
+      { id: 'fin', etape: 6, fin: true, nom: 'La fin, quand toute la classe a la clé (sans réseau)' },
     ],
   };
   J.DEF.garde = (lettres, G, g) => { const v = J.groupe(lettres, G, g); return J.ecrireGarde(v.garde); };
@@ -38,14 +43,21 @@
   const PREFIXES = [['Go', 'Mo'], ['Mo', 'ko'], ['To', 'Go']];
   const DEBITS = [8, 16, 24, 32, 40];
   const BASES_GARDE = ['hexadécimal', 'binaire', 'décimal'];
-  // Les mains : jamais UN SEUL des quatre doigts longs levé (avec ou sans le pouce) : un doigt seul,
-  // quel qu'il soit, se lit comme un geste grossier (décision du 1/12). Le pouce seul est permis.
-  J.mainPermise = (v) => { let n = 0; for (let k = 1; k < 5; k++) n += (v >> k) & 1; return n !== 1; };
+  // L'exemple de l'indice 3 des mains (01011 = 11) : jamais la réponse d'un groupe (règle R25).
+  J.MAIN_EXEMPLE = 11;
+  // Les mains : jamais UN SEUL des quatre doigts longs levé (avec ou sans le pouce), ni le majeur levé entre
+  // l'index et l'annulaire baissés (décisions du 1/12) : ces mains se lisent comme un geste grossier.
+  // Bits : pouce 1, index 2, majeur 4, annulaire 8, auriculaire 16. Le pouce seul est permis.
+  J.mainPermise = (v) => {
+    let n = 0; for (let k = 1; k < 5; k++) n += (v >> k) & 1;
+    const majeurSeul = ((v >> 2) & 1) && !((v >> 1) & 1) && !((v >> 3) & 1);
+    return n !== 1 && !majeurSeul;
+  };
 
-  // les nombres des mains : tous différents dans la classe (6 à 31, mains permises : 22 valeurs)
+  // les nombres des mains : tous différents dans la classe (6 à 31, mains permises, sauf l'exemple : 19 valeurs)
   J.classe = function (lettres, G) {
     const r = E.hasard(E.graine('binaire|' + lettres + '|classe'));
-    const c = []; for (let k = 6; k <= 31; k++) if (J.mainPermise(k)) c.push(k);
+    const c = []; for (let k = 6; k <= 31; k++) if (J.mainPermise(k) && k !== J.MAIN_EXEMPLE) c.push(k);
     for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
     return c.slice(0, G);
   };
@@ -60,9 +72,10 @@
     v.td3 = { debit: d, taille: d / 8 * t, reponse: t };
     const rouge = ent(0, 60), vert = ent(90, 140), bleu = ent(20, 90);
     v.couleur = { rgb: [rouge, vert, bleu], reponse: '#' + [rouge, vert, bleu].map(x => x.toString(16).toUpperCase().padStart(2, '0')).join('') };
-    const nombre = J.classe(lettres, G)[g - 1], e1 = 1;
-    let e2;
-    for (;;) { e2 = ent(3, 30); if (e2 !== nombre && e2 !== e1 && J.mainPermise(e2)) break; }
+    // la seconde photo légendée : une main permise qui n'est la réponse d'AUCUN groupe de la partie (R25)
+    const reponses = J.classe(lettres, G), nombre = reponses[g - 1], e1 = 1;
+    const libres = []; for (let k = 6; k <= 30; k++) if (J.mainPermise(k) && !reponses.includes(k)) libres.push(k);
+    const e2 = libres[Math.floor(r() * libres.length)];
     v.mains = { exemples: [e1, e2], reponse: nombre, manche: ent(0, 2), angle: ent(-8, 8) };
     v.garde = { nombre, base: BASES_GARDE[(g - 1) % 3] };
     return v;
@@ -75,19 +88,40 @@
     return { texte: String(x), base: garde.base };
   };
 
+  /* ── La répartition des morceaux (règle I1 : équitable) ──
+     Les morceaux sont répartis en paquets qui se suivent, mais le premier paquet ne va pas toujours au
+     groupe 1 : la répartition tourne d'un cran tiré du code de partie, pour chaque verrou de classe.
+     Au déluge, un groupe dont le paquet n'a aucun caractère accentué reçoit aussi le plus proche (un doublon,
+     une sécurité) : chaque groupe décode de l'UTF-8. À la position, chaque morceau est une paire (un octet de
+     la latitude, négatif, et le même de la longitude) : chaque groupe fait un complément à deux. */
+  J.tour = (lettres, G, s) => Math.floor(E.hasard(E.graine('binaire|' + lettres + '|' + G + '|tour|' + s))() * G);
+  J.ACCENTS = DON.deluge.map((o, k) => (o.length > 1 ? k : -1)).filter(k => k >= 0);
+  J.repartition = function (s, lettres, G, g) {
+    const v = ((g - 1 + J.tour(lettres, G, s)) % G) + 1;
+    const et = J.DEF.etapes[s];
+    const base = E.repartir(et.morceaux, G, v);
+    if (et.id !== 'deluge' || base.some(k => J.ACCENTS.includes(k))) return base;
+    const lo = base[0], hi = base[base.length - 1];
+    let mieux = J.ACCENTS[0], dist = Infinity;
+    for (const k of J.ACCENTS) { const d = k < lo ? lo - k : k - hi; if (d < dist) { dist = d; mieux = k; } }
+    return base.concat(mieux).sort((x, y) => x - y);
+  };
+  J.DEF.morceaux = J.repartition;
+
   // les morceaux d'un groupe, avec ce qu'il faut pour les montrer et les vérifier
   J.morceaux = function (lettres, G, g) {
-    const D = R.ESCAPE_BINAIRE_DONNEES;
     return {
-      fresque: E.repartir(16, G, g).map(k => ({ k, hex: D.fresque[k] })),
-      deluge: E.repartir(D.deluge.length, G, g).map(k => ({ k, octets: D.deluge[k] })),
+      fresque: J.repartition(3, lettres, G, g).map(k => ({ k, hex: DON.fresque[k] })),
+      deluge: J.repartition(4, lettres, G, g).map(k => ({ k, octets: DON.deluge[k] })),
       delugeBase: g % 2 ? 'hexadécimal' : 'binaire',
-      position: E.repartir(8, G, g).map(k => ({ k, hex: D.position[k], signe: k === 0 || k === 4 })),
+      // chaque paire p : l'octet p de la latitude et l'octet p de la longitude, tous lus comme des octets signés
+      position: J.repartition(5, lettres, G, g).flatMap(p => [p, p + 4]).sort((x, y) => x - y).map(k => ({ k, hex: DON.position[k] })),
     };
   };
   // le caractère d'un paquet d'octets UTF-8 (pour vérifier une case du déluge)
   J.caractere = (octets) => new TextDecoder().decode(Uint8Array.from(octets.map(h => parseInt(h, 16))));
-  J.valeurOctet = (hex, signe) => { const v = parseInt(hex, 16); return signe && v >= 128 ? v - 256 : v; };
+  // un octet signé (complément à deux sur 8 bits)
+  J.valeurOctet = (hex) => { const v = parseInt(hex, 16); return v >= 128 ? v - 256 : v; };
   // la clé de la position (le coffre s'ouvre avec ce texte, rien d'autre)
   J.secretPosition = (lat, lon) => 'escape-nsi|binaire|position|' + lat + '|' + lon;
 })(window);

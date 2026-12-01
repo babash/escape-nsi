@@ -30,7 +30,7 @@
     function preparer() {
       const sel = (id, valeurs, defaut, suffixe) => el('select', { id, class: 'ap-champ' }, ...valeurs.map(v => el('option', { value: v, selected: v === defaut }, v + (suffixe || ''))));
       const groupes = sel('r-groupes', Array.from({ length: E.GROUPES_MAX }, (_, i) => i + 1), 8);
-      const duree = sel('r-duree', [20, 25, 30, 35, 40, 45, 50], def.duree, ' min');
+      const duree = sel('r-duree', [20, 25, 30, 35, 40, 45, 50, 55, 60], def.duree, ' min');
       const bascule = sel('r-bascule', [2, 3, 4, 5, 6, 8], def.bascule, ' min');
       const reseau = el('fieldset', { class: 'ex-choix' }, el('legend', { class: 'ap-label' }, 'Le lien entre les postes'),
         el('label', {}, el('input', { type: 'radio', name: 'r-reseau', value: 'direct', checked: E.modeDemande() !== 'sans' }), ' En direct, par le réseau (comme QuizzNSI) : rien n’est enregistré'),
@@ -49,9 +49,13 @@
         reglages = { G: Number(groupes.value), duree: Number(duree.value), bascule: Number(bascule.value), mode: f.querySelector('input[name=r-reseau]:checked').value === 'sans' ? 'sans' : (E.modeDemande() === 'demo' ? 'demo' : 'direct') };
         partie = E.Partie(def, E.nouvellesLettres(), reglages.G, reglages);
         ouvrir();
+        empreintes();
       });
       racine.replaceChildren(f);
     }
+
+    // les empreintes des codes de passage « en direct » (une fraction de seconde par porte), puis l'état les porte
+    function empreintes() { if (partie && partie.st.secret) partie.preparerEmpreintes().then(() => changer(true)).catch(() => { /* WebCrypto absente : codes sans réseau seulement */ }); }
 
     /* ── 2. Le lien en direct ── */
     function ouvrir() {
@@ -87,9 +91,9 @@
       if (!st.lance) { c.textContent = E.formatTemps(st.duree + st.ajout); c.dataset.etat = 'attente'; return; }
       const r = partie.reste();
       c.textContent = (r < 0 ? '+' : '') + E.formatTemps(r);
-      c.dataset.etat = r < 0 ? 'prolongation' : st.pauseDepuis ? 'pause' : 'marche';
+      c.dataset.etat = st.fini ? 'fini' : r < 0 ? 'prolongation' : st.pauseDepuis ? 'pause' : 'marche';
       const lib = document.getElementById('ens-chrono-lib');
-      if (lib) lib.textContent = r < 0 ? 'Prolongation : rien n’explose, la classe finit.' : st.pauseDepuis ? 'En pause.' : st.b ? 'Compte à rebours de la classe (visible sur les postes).' : 'Faux départ en cours : le compte à rebours n’apparaît sur les postes qu’à la bascule.';
+      if (lib) lib.textContent = st.fini ? 'Partie finie : le chrono s’est arrêté.' : r < 0 ? 'Prolongation : rien n’explose, la classe finit.' : st.pauseDepuis ? 'En pause.' : st.b ? 'Compte à rebours de la classe (visible sur les postes).' : 'Faux départ en cours : le compte à rebours n’apparaît sur les postes qu’à la bascule.';
     }
     function bouton(texte, fn, attrs) { return el('button', Object.assign({ type: 'button', class: 'ap-bt', onclick: () => { fn(); changer(true); } }, attrs || {}), texte); }
 
@@ -112,7 +116,8 @@
         qr);
       // le chrono et les commandes
       const cmd = el('div', { class: 'ex-ligne' });
-      if (!st.lance) cmd.append(bouton('Lancer la partie', () => partie.lancer(), { class: 'ap-bt ap-bt-principal ap-bt-grand' }));
+      if (!st.lance) cmd.append(bouton('Lancer la partie', () => partie.lancer(), { class: 'ap-bt ap-bt-principal ap-bt-grand' }),
+        el('p', { class: 'ap-petit ex-lancer-note' }, 'Lance quand les groupes ont commencé le faux TD : le chrono part tout de suite ; la bascule a lieu quand tous ont fini le TD (ou après ' + Math.round(st.bascule / 60e3) + ' min).'));
       else {
         if (!st.b) cmd.append(bouton('Déclencher la bascule maintenant', () => partie.basculer()));
         cmd.append(bouton('+ 1 min', () => partie.ajouter(60e3)), bouton('+ 5 min', () => partie.ajouter(300e3)), bouton('− 1 min', () => partie.ajouter(-60e3)));
@@ -126,18 +131,22 @@
       // l'avancement de la classe, verrou par verrou (des nombres, jamais un classement)
       const actifs = partie.actifs();
       const lignesClasse = def.etapes.map((et, s) => {
-        if (s === 0) { const faits = actifs.filter(g => bit(st.m[g - 1], 0) || st.e[g - 1] > 0).length; return el('li', {}, el('b', {}, et.nom + ' : '), faits + ' groupe' + (faits > 1 ? 's' : '') + ' sur ' + actifs.length + ' l’ont fini' + (st.b ? ' · bascule faite' : '')); }
+        const accord = (k, un, plusieurs) => k + ' groupe' + (k > 1 ? 's' : '') + ' sur ' + actifs.length + ' ' + (k > 1 ? plusieurs : un);
+        if (s === 0) { const faits = actifs.filter(g => bit(st.m[g - 1], 0) || st.e[g - 1] > 0).length; return el('li', {}, el('b', {}, et.nom + ' : '), accord(faits, 'l’a fini', 'l’ont fini') + (st.b ? ' · bascule faite' : '')); }
         if (et.type === 'classe') {
           const rendus = actifs.filter(g => bit(st.m[g - 1], s) || st.e[g - 1] > s).length, mq = partie.manque(s);
           const txt = bit(st.ouv, s) ? 'ouvert pour la classe' : rendus + ' morceau' + (rendus > 1 ? 'x' : '') + ' rendu' + (rendus > 1 ? 's' : '') + ' sur ' + actifs.length + (mq.orphelins.length ? ' · morceaux sans groupe : ' + mq.orphelins.join(', ') : '');
           return el('li', {}, el('b', {}, etapeNom(s) + ' : '), txt, !projete && mq.groupes.length && rendus ? el('span', { class: 'ap-petit' }, ' (manquent : ' + mq.groupes.join(', ') + ')') : '');
         }
-        if (et.type === 'final') { const f = actifs.filter(g => bit(st.m[g - 1], s)).length; return el('li', {}, el('b', {}, etapeNom(s) + ' : '), st.fini ? 'désamorcé par toute la classe' : f + ' groupe' + (f > 1 ? 's' : '') + ' sur ' + actifs.length + ' ont la clé'); }
+        if (et.type === 'final') { const f = actifs.filter(g => bit(st.m[g - 1], s)).length; return el('li', {}, el('b', {}, etapeNom(s) + ' : '), st.fini ? 'désamorcé par toute la classe' : accord(f, 'a la clé', 'ont la clé')); }
         const passes = actifs.filter(g => st.e[g - 1] > s).length;
-        return el('li', {}, el('b', {}, etapeNom(s) + ' : '), passes + ' groupe' + (passes > 1 ? 's' : '') + ' sur ' + actifs.length + ' l’ont ouvert');
+        return el('li', {}, el('b', {}, etapeNom(s) + ' : '), accord(passes, 'l’a ouvert', 'l’ont ouvert'));
       });
+      // en projection : l'avancement de la classe seulement, sans aucun numéro de groupe (on ne se compare pas)
+      const attendent = def.etapes.map((et, s) => et.type === 'classe' && !bit(st.ouv, s) && actifs.some(g => bit(st.m[g - 1], s) || st.e[g - 1] > s) ? et : null).filter(Boolean);
       const classe = el('section', { class: 'ap-carte' }, el('h2', { class: 'ap-sous' }, 'La classe'), el('ul', { class: 'ex-liste' }, ...lignesClasse),
-        st.fini ? el('p', { class: 'ap-message' }, el('b', {}, 'Désamorcée. '), 'Toute la classe a trouvé la clé.') : '');
+        projete && attendent.length ? el('p', { class: 'ap-petit' }, attendent.map(et => 'Verrou ' + et.verrou).join(', ') + ' : attend' + (attendent.length > 1 ? 'ent' : '') + ' encore des morceaux. Les groupes qui ont fini peuvent aider les autres.') : '',
+        st.fini ? el('p', { class: 'ap-message' }, el('b', {}, 'Désamorcée. '), 'Toute la classe a trouvé la clé.' + (reglages.mode === 'sans' && !projete ? ' Sans réseau : donne aux groupes le code de passage « La fin ».' : '')) : '');
 
       // les groupes, par numéro (aucun classement, aucun temps)
       const lignes = [];
@@ -145,6 +154,8 @@
         const retire = bit(st.x, g - 1), s = st.e[g - 1], et = def.etapes[s];
         const nb = [...postes.values()].filter(p => p.g === g).length;
         const ou = s === 0 ? (bit(st.m[g - 1], 0) ? 'faux départ fini' : 'faux départ') : etapeNom(s) + (et.type !== 'poste' && bit(st.m[g - 1], s) ? (et.type === 'final' ? ' · clé trouvée' : ' · morceau rendu') : ' · cherche');
+        // le reçu ne sert que sans réseau (réglage, lien en panne, ou poste jamais relié)
+        const avecRecu = reglages.mode === 'sans' || connexion === 'erreur' || !nb;
         const champRecu = el('input', { type: 'text', class: 'ap-champ ap-champ-code ex-champ-recu', maxlength: '4', 'aria-label': 'Reçu du groupe ' + g, autocomplete: 'off' });
         const zr = el('span', { class: 'ap-petit', role: 'status' });
         const formRecu = el('form', { class: 'ex-recu-form', novalidate: true }, champRecu, el('button', { type: 'submit', class: 'ap-bt ap-bt-mini' }, 'Reçu'), zr);
@@ -155,21 +166,29 @@
           el('td', {}, reglages.mode === 'sans' ? '—' : nb ? (nb > 1 ? nb + ' postes' : 'en ligne') : 'pas vu'),
           el('td', {}, retire ? 'retiré' : ou),
           projete ? '' : el('td', {}, el('div', { class: 'ex-actions' },
-            retire ? '' : bouton('Valider l’étape à la main', () => partie.valider(g), { class: 'ap-bt ap-bt-mini', title: 'Pour un poste en panne : l’étape en cours de ce groupe est comptée comme faite.' }),
+            retire ? '' : el('button', { type: 'button', class: 'ap-bt ap-bt-mini', title: 'Pour un poste en panne : l’étape en cours de ce groupe est comptée comme faite.', onclick: () => {
+              const ici = st.e[g - 1], quoi = ici === 0 ? 'le faux TD' : etapeNom(ici) + (def.etapes[ici].type === 'classe' ? ' (son morceau)' : '');
+              if (R.confirm('Valider à la main ' + quoi + ' pour le groupe ' + g + ' ? Cela ne se défait pas.')) { partie.valider(g); changer(true); }
+            } }, 'Valider l’étape à la main'),
             retire ? bouton('Remettre', () => partie.remettre(g), { class: 'ap-bt ap-bt-mini' }) : bouton('Retirer', () => { if (R.confirm('Retirer le groupe ' + g + ' ? Ses morceaux passeront aux groupes qui ont fini.')) partie.retirer(g); }, { class: 'ap-bt ap-bt-mini' }),
-            formRecu)),
+            avecRecu ? formRecu : '')),
           projete ? '' : el('td', {}, garde && (retire || reglages.mode === 'sans') ? el('span', {}, el('code', {}, garde.texte), ' (' + garde.base + ')') : el('span', { class: 'ap-petit' }, 'caché'))));
       }
-      const groupes = el('section', { class: 'ap-carte' }, el('h2', { class: 'ap-sous' }, 'Les groupes'),
+      const groupes = projete ? '' : el('section', { class: 'ap-carte' }, el('h2', { class: 'ap-sous' }, 'Les groupes'),
         el('div', { class: 'ex-table-cadre' }, el('table', { class: 'ex-table ex-table-groupes' },
           el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Groupe'), el('th', { scope: 'col' }, 'Poste'), el('th', { scope: 'col' }, 'Où il en est'), projete ? '' : el('th', { scope: 'col' }, 'Actions'), projete ? '' : el('th', { scope: 'col' }, 'Nombre gardé'))),
           el('tbody', {}, ...lignes))),
         projete ? '' : el('p', { class: 'ap-petit' }, 'Le nombre gardé d’un groupe sert à la clé finale : il n’est affiché ici que pour un groupe retiré (ou sans réseau), pour que tu le donnes à la classe.'));
 
       // les codes de passage (à ne pas projeter)
+      const listeCodes = (sansSecret) => el('ul', { class: 'ex-liste ex-codes' }, ...partie.codes(sansSecret).map(({ porte, code }) => el('li', {}, el('code', { class: 'ex-gros-code' }, code), ' ', porte.nom)));
       const codes = projete ? '' : el('details', { class: 'ap-carte ap-carte-douce' }, el('summary', {}, el('b', {}, 'Codes de passage'), ' (à ne pas projeter)'),
         el('p', { class: 'ap-petit' }, 'Un code de passage ouvre une porte sur un poste : reprise sur un autre ordinateur, poste en panne, partie sans réseau. Au tableau, donne celui d’une étape de classe seulement quand tous les groupes ont rendu leur morceau.'),
-        el('ul', { class: 'ex-liste' }, ...def.portes.map(p => el('li', {}, el('code', { class: 'ex-gros-code' }, E.codePassage(def.id, partie.lettres, G, p.id)), ' ', p.nom))));
+        st.secret ? [
+          el('p', { class: 'ap-petit' }, 'Pour un poste relié à cet écran : ces codes viennent d’un secret tiré ici, qui ne quitte pas cet écran ; un poste ne peut pas les calculer.'),
+          listeCodes(false),
+          el('details', {}, el('summary', {}, 'Pour un poste qui ne s’est jamais relié à cet écran (« pas vu », réseau en panne dès le début)'), listeCodes(true)),
+        ] : [el('p', { class: 'ap-petit' }, 'Sans réseau, un poste ne reçoit rien : ces codes se calculent à partir du code de la partie (un·e élève qui lit le code du jeu et sait programmer peut les retrouver).'), listeCodes(true)]);
       const fin = projete ? '' : el('p', {}, el('button', { type: 'button', class: 'ap-discret', onclick: () => { if (R.confirm('Terminer cette partie et en préparer une nouvelle ? L’avancement de celle-ci sera effacé de cet écran.')) { E.memoire.effacer(cle); if (lien) lien.fermer(); lien = null; partie = null; clearInterval(tic); preparer(); } } }, 'Nouvelle partie'));
       racine.replaceChildren(tete, el('div', { class: 'ex-ens-grille' }, chrono, classe), groupes, codes, fin);
       majChrono();
@@ -177,7 +196,7 @@
 
     // au chargement : une partie en cours dans ce navigateur reprend (rechargement, onglet rouvert)
     const sauve = E.memoire.lire(cle);
-    if (sauve && sauve.reglages && sauve.st) { reglages = sauve.reglages; partie = E.Partie(def, sauve.st.lettres, sauve.st.G, reglages, sauve.st); ouvrir(); }
+    if (sauve && sauve.reglages && sauve.st) { reglages = sauve.reglages; partie = E.Partie(def, sauve.st.lettres, sauve.st.G, reglages, sauve.st); ouvrir(); empreintes(); }
     else preparer();
     return { partie: () => partie };
   };

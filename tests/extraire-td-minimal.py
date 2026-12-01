@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Escape NSI : extrait de assets/td-en-ligne.css (le site) les règles qui servent au faux TD des jeux.
 
-    python3 -I -B tests/extraire-td-minimal.py CHEMIN_DU_SITE
+    python3 -I -B tests/extraire-td-minimal.py CHEMIN_DU_SITE [COMMIT]
 
-CHEMIN_DU_SITE : une copie du dépôt babash/Babash-NSI-SNT. Le script ouvre binaire/ en mode démo, joue
+CHEMIN_DU_SITE : une copie du dépôt babash/Babash-NSI-SNT (COMMIT : à donner si la copie n'est pas un dépôt Git). Le script ouvre binaire/ en mode démo, joue
 quelques états du faux TD (entrée, erreur, coup de pouce, juste), garde les règles qui touchent un élément
 de la page (et :root), et écrit commun/site/td-minimal.css. Code MIT, Babash - NSI Tani Malandi.
 """
@@ -11,7 +11,10 @@ import sys, subprocess, time, re, pathlib
 from playwright.sync_api import sync_playwright
 SITE = pathlib.Path(sys.argv[1])
 RACINE = pathlib.Path(__file__).resolve().parent.parent
-COMMIT = subprocess.run(['git', '-C', str(SITE), 'log', '-1', '--format=%h', '--', 'assets/td-en-ligne.css'], capture_output=True, text=True).stdout.strip()
+COMMIT = sys.argv[2] if len(sys.argv) > 2 else subprocess.run(['git', '-C', str(SITE), 'log', '-1', '--format=%h', '--', 'assets/td-en-ligne.css'], capture_output=True, text=True).stdout.strip()
+import importlib.util
+_spec = importlib.util.spec_from_file_location('calculer', RACINE / 'binaire' / 'source' / 'calculer.py')
+CALC = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(CALC)
 css = (SITE / 'assets/td-en-ligne.css').read_text()
 css_sans_import = re.sub(r'@import url\("signal-commun.css"\);', '', css)
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8767', '-d', str(RACINE)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -45,7 +48,7 @@ try:
         pg.goto('http://localhost:8767/binaire/index.html?demo'); pg.wait_for_timeout(600)
         pg.fill('#champ-code', 'ABCD-2'); pg.fill('#champ-groupe', '1'); pg.click('#td-entree button[type=submit]'); pg.wait_for_timeout(400)
         pg.fill('#q1 input', '7'); pg.click('#q1 .td-principal'); pg.click('#q1 >> text=Un coup de pouce')
-        val = pg.evaluate("Binaire.groupe('ABCD',2,1).td2.reponse")
+        val = CALC.valeurs_groupe('ABCD', 2, 1)['td2']['reponse']   # la page ne laisse rien dans window
         pg.fill('#q2 input', str(val)); pg.click('#q2 .td-principal')
         pg.wait_for_timeout(300)
         regles = pg.evaluate(JS)

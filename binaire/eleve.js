@@ -1,15 +1,19 @@
 /* « Le Margouillat a parlé » : la page des postes (MIT, Babash - NSI Tani Malandi).
    Un faux TD (« Bits, octets et préfixes »), puis la bascule, puis six verrous.
    Aucune réponse n'est écrite en clair : les valeurs de chaque groupe sont calculées à partir du code
-   de la séance (jeu.js), la salle et la position sont dans un coffre chiffré (donnees.js). */
+   de la séance (jeu.js), la salle et la position sont dans un coffre chiffré (donnees.js).
+   Rien d'utile dans la console : ce fichier prend le socle, le jeu et ses données, puis les retire de
+   window ; ils ne vivent plus qu'ici, en portée fermée (règle I3, limites dans binaire/LISEZMOI.md). */
 (function (R) {
   'use strict';
-  const E = R.Escape, J = R.Binaire, D = R.BinaireDessins, DEF = J.DEF, DON = R.ESCAPE_BINAIRE_DONNEES;
+  const E = R.Escape, J = R.Binaire, D = R.BinaireDessins, DEF = J.DEF, DON = J.DON;
+  for (const k of ['Escape', 'Binaire', 'BinaireDessins', 'ESCAPE_BINAIRE_DONNEES']) { try { delete R[k]; } catch (e) { R[k] = undefined; } }
   const el = E.el, $ = E.$;
   const bit = (s, k) => !!s && s.charAt(k) === '1';
   const ESP = String.fromCharCode(0x2423);       // « ␣ » : une espace rendue visible dans une case
   const NB = String.fromCharCode(0x202F);        // espace fine insécable, avant ? ! :
-  let P, V, M, coffre = null, sceneCle = '', etapeVue = -1, action = false, aideOrph = null, basculeEnCours = false;
+  const NBSP = String.fromCharCode(0xA0);        // espace insécable, entre un nombre et son unité
+  let P, V, M, coffre = null, sceneCle = '', etapeVue = -1, rendusVus = '', action = false, aideOrph = null, basculeEnCours = false;
   const L = () => P.local, J_ = () => P.local.jeu;
 
   /* ── Le thème clair ou obscur (le même réglage que les TD du site) ── */
@@ -64,13 +68,13 @@
     M = J.morceaux(c.lettres, c.groupes, g);
     sceneCle = '';
     P.rejoindre(code, g);
-    etapeVue = L().etape;
+    etapeVue = L().etape; rendusVus = L().rendus;
     if (J_().position) ouvrirCoffre(J_().position.lat, J_().position.lon).then(ok => { if (ok) afficher(); });
     afficher();
   }
 
-  const PREFIXE_NOM = { ko: 'kilooctets (ko)', Mo: 'mégaoctets (Mo)', Go: 'gigaoctets (Go)', To: 'téraoctets (To)' };
-  const CONTEXTE = { Go: (a) => 'La mémoire d’un téléphone fait ' + a + ' Go.', Mo: (a) => 'La vidéo du match de foot du quartier pèse ' + a + ' Mo.', To: (a) => 'Le disque du serveur du lycée fait ' + a + ' To.' };
+  const PREFIXE_NOM = { ko: 'kilo-octets (ko)', Mo: 'mégaoctets (Mo)', Go: 'gigaoctets (Go)', To: 'téraoctets (To)' };
+  const CONTEXTE = { Go: (a) => 'La mémoire d’un téléphone fait ' + a + NBSP + 'Go.', Mo: (a) => 'La vidéo du match de foot du quartier pèse ' + a + NBSP + 'Mo.', To: (a) => 'Le disque du serveur du lycée fait ' + a + NBSP + 'To.' };
   function lireNombre(t) {
     let s = normaliser(t).replace(/[a-zA-Z/]+$/, '');
     if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
@@ -81,13 +85,14 @@
     const q = [
       { n: 1, consigne: CONTEXTE[V.td1.de](V.td1.a) + ' Convertis cette taille en ' + PREFIXE_NOM[V.td1.vers] + '.', etiquette: 'En ' + V.td1.vers + ' :',
         juge(x) { const a = V.td1.a; if (x === a * 1000) return true; if (x === a * 1024) return 'Tu as multiplié par 1' + NB + '024 : c’est le préfixe kibi (Kio, Mio, Gio). Kilo, méga, giga, téra multiplient par 1' + NB + '000.'; if (x === a || x * 1000 === a) return 'On passe à une unité 1' + NB + '000 fois plus petite : le nombre devient 1' + NB + '000 fois plus grand.'; return null; },
-        aides: ['Kilo, méga, giga, téra : chaque préfixe vaut 1' + NB + '000 fois le précédent.', 'Exemple : 5 To = 5 × 1' + NB + '000 Go = 5' + NB + '000 Go.'] },
-      { n: 2, consigne: 'Un fichier de musique pèse ' + V.td2.b + ' Mo. Combien de mégabits (Mbit) cela fait-il' + NB + '?', etiquette: 'En Mbit :',
+        // l'exemple (1,5 To) n'est jamais une donnée tirée (2 à 64, entières) : règle R25
+        aides: ['On passe à une unité plus petite : le nombre devient plus grand. Combien de ' + V.td1.vers + ' dans 1' + NBSP + V.td1.de + NB + '? Relis l’encadré « À retenir ».', 'Exemple, sur une autre taille : 1,5' + NBSP + 'To = 1,5 × 1' + NB + '000' + NBSP + 'Go = 1' + NB + '500' + NBSP + 'Go.'] },
+      { n: 2, consigne: 'Un fichier de musique pèse ' + V.td2.b + NBSP + 'Mo. Combien de mégabits (Mbit) cela fait-il' + NB + '?', etiquette: 'En Mbit :',
         juge(x) { const b = V.td2.b; if (x === b * 8) return true; if (Math.abs(x - b / 8) < 0.01) return 'Un octet contient 8 bits : il y a plus de bits que d’octets.'; if (x === b) return 'Mo et Mbit ne sont pas la même unité : 1 octet = 8 bits.'; if (x === b * 8000) return 'On reste en méga : seuls les octets deviennent des bits.'; return null; },
-        aides: ['Un octet (o) contient 8 bits.', 'Exemple : 2 Mo = 2 × 8 Mbit = 16 Mbit.'] },
-      { n: 3, consigne: 'La connexion du CDI débite ' + V.td3.debit + ' Mbit/s. En combien de secondes télécharge-t-on un fichier de ' + V.td3.taille + ' Mo' + NB + '?', etiquette: 'En secondes :',
+        aides: ['Un octet (o) contient 8 bits : il y a 8 fois plus de bits que d’octets.', 'Exemple, sur une autre taille : 2' + NBSP + 'Mo = 2 × 8' + NBSP + 'Mbit = 16' + NBSP + 'Mbit.'] },
+      { n: 3, consigne: 'La connexion du CDI débite ' + V.td3.debit + NBSP + 'Mbit/s. En combien de secondes télécharge-t-on un fichier de ' + V.td3.taille + NBSP + 'Mo' + NB + '?', etiquette: 'En secondes :',
         juge(x) { const t = V.td3; if (x === t.reponse) return true; if (Math.abs(x - t.taille / t.debit) < 0.01) return 'Le débit compte des bits, la taille des octets : écris d’abord la taille en Mbit.'; if (x === t.taille * 8) return 'C’est la taille en mégabits. Combien de secondes, à ' + t.debit + ' Mbit par seconde' + NB + '?'; return null; },
-        aides: ['Le débit dit combien de mégabits passent en une seconde. Écris d’abord la taille du fichier en mégabits.', 'Exemple : 5 Mo à 10 Mbit/s. 5 Mo = 40 Mbit ; 40 ÷ 10 = 4 secondes.'] },
+        aides: ['Le débit dit combien de mégabits passent en une seconde. Écris d’abord la taille du fichier en mégabits.', 'Exemple, sur un autre fichier : 2,5' + NBSP + 'Mo à 10' + NBSP + 'Mbit/s. 2,5' + NBSP + 'Mo = 20' + NBSP + 'Mbit ; 20 ÷ 10 = 2 secondes.'] },
     ];
     const zone = $('td-questions'); zone.replaceChildren();
     for (const d of q) zone.append(questionTD(d));
@@ -96,6 +101,7 @@
     majTD();
   }
   function questionTD(d) {
+    // etat.essais : les essais faux (un envoi vide ne compte pas) ; un coup de pouce de plus par essai faux
     const etat = (J_().td = J_().td || {})[d.n] = (J_().td || {})[d.n] || { essais: 0, aides: 0, ok: 0, val: '' };
     const id = 'td-r' + d.n;
     const champ = el('input', { type: 'text', id, class: 'td-champ', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', value: etat.val });
@@ -112,7 +118,7 @@
     function maj() {
       sec.classList.toggle('td-est-juste', !!etat.ok); sec.classList.toggle('td-est-encore', !etat.ok && etat.essais > 0);
       etatTitre.textContent = etat.ok ? '✓ réussie' : etat.essais ? 'à reprendre' : '';
-      bAide.hidden = etat.ok || etat.essais === 0 || etat.aides >= d.aides.length;
+      bAide.hidden = etat.ok || etat.aides >= Math.min(etat.essais, d.aides.length);
       bAide.textContent = etat.aides ? 'Un autre coup de pouce' : 'Un coup de pouce';
       champ.readOnly = !!etat.ok;
     }
@@ -120,13 +126,13 @@
       etat.val = champ.value;
       if (!normaliser(champ.value)) { zoneRetour.className = 'td-retour-zone encore'; zoneRetour.replaceChildren(el('p', {}, el('b', {}, 'Écris d’abord une réponse.'))); return; }
       const x = lireNombre(champ.value), j = Number.isNaN(x) ? 'Écris seulement un nombre (l’unité est déjà donnée).' : d.juge(x);
-      etat.essais++;
+      if (j !== true) etat.essais++;
       if (j === true) { etat.ok = 1; zoneRetour.className = 'td-retour-zone juste'; zoneRetour.replaceChildren(el('p', {}, el('b', {}, '✓ Juste' + NB + '!'))); }
       else { zoneRetour.className = 'td-retour-zone encore'; zoneRetour.replaceChildren(el('p', {}, el('b', { class: 'td-msg-encore' }, 'Pas encore. Réessaie.')), j ? el('p', { html: j }) : ''); }
       maj(); P.sauver(); majTD();
     });
     champ.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); bVerif.click(); } });
-    bAide.addEventListener('click', () => { const a = aides[etat.aides]; if (!a) return; a.hidden = false; etat.aides++; a.setAttribute('tabindex', '-1'); a.focus(); maj(); P.sauver(); });
+    bAide.addEventListener('click', () => { const a = aides[etat.aides]; if (!a || etat.aides >= etat.essais) return; a.hidden = false; etat.aides++; a.setAttribute('tabindex', '-1'); a.focus(); maj(); P.sauver(); });
     if (etat.ok) { zoneRetour.className = 'td-retour-zone juste'; zoneRetour.replaceChildren(el('p', {}, el('b', {}, '✓ Juste' + NB + '!'))); }
     maj();
     return sec;
@@ -237,12 +243,16 @@
       el('label', { class: 'ap-label', for: 'ex-passage' }, 'Code de passage'),
       el('p', { class: 'ap-petit' }, 'Sans réseau, ou sur un autre ordinateur, ton enseignant·e peut te donner un code de passage.'),
       el('div', { class: 'ex-ligne' }, champ, el('button', { type: 'submit', class: 'ap-bt' }, 'Ouvrir')), z);
-    f.addEventListener('submit', (ev) => {
+    f.addEventListener('submit', async (ev) => {
       ev.preventDefault();
+      if (!normaliser(champ.value)) { z.textContent = 'Écris d’abord le code (4 lettres).'; return; }
+      z.textContent = 'Vérification…';
       action = true;
-      const p = P.passage(champ.value);
-      z.textContent = p ? 'Porte ouverte : ' + p.nom + '.' : 'Ce code n’ouvre rien ici. Vérifie les lettres.';
-      if (p) { champ.value = ''; J_().basculeVue = 1; P.sauver(); afficher(); }
+      const r = await P.passage(champ.value);
+      action = false;
+      // R26 : le message dit ce qui a réellement changé sur ce poste
+      z.textContent = !r ? 'Ce code n’ouvre rien sur ce poste. Vérifie les lettres.' : r.change ? 'Porte ouverte : ' + r.porte.nom + '.' : 'Ce poste avait déjà passé cette porte : rien ne change.';
+      if (r) { champ.value = ''; J_().basculeVue = 1; P.sauver(); action = true; afficher(); }
     });
     return f;
   }
@@ -250,6 +260,7 @@
   function phase() {
     const s = L().etape, et = DEF.etapes[s];
     if (s === 0) return 'debut';
+    if (P.finClasse()) return 'fin';       // la classe a fini : tout poste le voit, même un groupe retiré
     if (et.type === 'poste') return J_().ok && J_().ok[s] ? 'reussi' : 'jeu';
     if (et.type === 'classe') {
       if (!bit(L().rendus, s)) return 'morceau';
@@ -257,7 +268,6 @@
       return s === 5 && coffre ? 'revele' : 'ouvert';
     }
     if (!coffre) return 'sanscoffre';
-    if (P.finClasse() || (bit(L().rendus, s) && !P.enDirect())) return 'fin';
     return bit(L().rendus, s) ? 'reussi' : 'jeu';
   }
 
@@ -274,10 +284,14 @@
     const suivi = ph === 'attente' || ph === 'reussi' ? JSON.stringify([P.enDirect() && P.orphelins(s), P.enDirect() && P.cherchent(s), P.sansReseau()]) : '';
     const cle = s + ':' + ph + ':' + (aideOrph ? aideOrph.g : '') + ':' + suivi;
     if (cle !== sceneCle) {
-      const exterieur = !action && L().etape > etapeVue && etapeVue >= 1;
-      sceneCle = cle; etapeVue = L().etape; action = false;
+      // R26 : un changement venu de l'écran de l'enseignant·e (validation à la main, reprise sur un autre
+      // ordinateur) est dit tel qu'il est, avec le verrou qu'il concerne, jamais comme l'état du verrou affiché
+      let exterieur = null;
+      if (!action && etapeVue >= 1 && L().etape > etapeVue) exterieur = { de: etapeVue, a: L().etape };
+      else if (!action && etapeVue >= 1 && L().etape === etapeVue && DEF.etapes[s].type === 'classe' && bit(L().rendus, s) && !bit(rendusVus, s)) exterieur = { morceau: s };
+      sceneCle = cle; etapeVue = L().etape; rendusVus = L().rendus; action = false;
       scene(ph, exterieur);
-    }
+    } else rendusVus = L().rendus;
   }
   function vueTD() {
     if (!$('td-q1') && !$('q1')) questionsTD();
@@ -290,7 +304,7 @@
     const mode = $('ex-mode');
     mode.textContent = P.mode === 'demo' ? 'Démo' : P.sansReseau() ? 'Sans réseau' : P.enDirect() && P.hoteVu ? 'En direct' : 'Connexion…';
     const ch = $('ex-chrono'), r = P.reste();
-    if (r === null) { ch.textContent = P.sansReseau() ? 'Le temps est au tableau' : '--:--'; ch.classList.remove('ex-prolongation'); }
+    if (r === null) { ch.textContent = P.sansReseau() ? 'Le temps est sur l’écran de ton enseignant·e' : '--:--'; ch.classList.remove('ex-prolongation'); }
     else if (r >= 0) { ch.textContent = 'Compte à rebours : ' + E.formatTemps(r); ch.classList.remove('ex-prolongation'); }
     else { ch.textContent = 'Prolongation : +' + E.formatTemps(-r); ch.classList.add('ex-prolongation'); }
     const v = $('ex-verrous'); v.replaceChildren();
@@ -326,10 +340,14 @@
     if (P.enDirect() && P.classe) {
       const ph = phase(), cherchent = P.cherchent(s) || [];
       if (ph === 'jeu' || ph === 'morceau') {
-        const fini = P.ontFini(s);
-        lignes.push(el('p', {}, fini.length ? 'Ce verrou est déjà ouvert pour ' + liste(fini, 'le groupe', 'les groupes') + '. Bloqué·e' + NB + '? Va leur demander comment ils ont fait (pas la réponse : la méthode).' : 'Aucun groupe n’a encore ouvert ce verrou.'));
+        // R26 : à un verrou de classe, les autres groupes ont RENDU leur morceau, le verrou n'est pas ouvert
+        const fini = P.ontFini(s), type = DEF.etapes[s].type;
+        const fait = type === 'classe' ? ['Ont déjà rendu leur morceau : ', 'A déjà rendu son morceau : ', 'Aucun autre groupe n’a encore rendu son morceau.']
+          : type === 'final' ? ['Ont déjà trouvé la clé : ', 'A déjà trouvé la clé : ', 'Aucun autre groupe n’a encore trouvé la clé.']
+          : ['Ont déjà ouvert ce verrou : ', 'A déjà ouvert ce verrou : ', 'Aucun autre groupe n’a encore ouvert ce verrou.'];
+        lignes.push(el('p', {}, fini.length ? (fini.length > 1 ? fait[0] : fait[1]) + liste(fini, 'le groupe', 'les groupes') + '. Bloqué·e' + NB + '? Demande-leur la méthode, pas la réponse.' : fait[2]));
       } else if (cherchent.length) {
-        lignes.push(el('p', {}, 'Cherchent encore ce verrou : ' + liste(cherchent, 'le groupe', 'les groupes') + '. Va les aider : sans donner la réponse, montre comment.'));
+        lignes.push(el('p', {}, 'Cherchent encore ce verrou : ' + liste(cherchent, 'le groupe', 'les groupes') + '. Va les aider : sans donner la réponse, montre comment tu as fait.'));
       } else {
         const orph = DEF.etapes[s].type === 'classe' ? P.orphelins(s) : [];
         lignes.push(el('p', {}, orph.length ? 'Il reste des morceaux sans groupe (' + liste(orph, 'groupe', 'groupes') + ' retiré' + (orph.length > 1 ? 's' : '') + ') : un groupe qui a fini peut les prendre.'
@@ -346,10 +364,15 @@
 
   /* ── Une scène = un verrou dans une phase ── */
   function scene(ph, exterieur) {
-    const z = $('ex-scene'), s = L().etape, et = DEF.etapes[s];
+    const z = $('ex-scene'), s = L().etape, et = DEF.etapes[ph === 'fin' ? 6 : s];
     const tete = el('div', { class: 'ex-scene-tete' }, el('p', { class: 'ap-signal' }, 'Verrou ' + et.verrou + ' sur 6'), el('h1', { class: 'ap-titre ap-titre-neon' }, et.nom));
     const corps = el('div', { class: 'ex-scene-corps' });
-    z.replaceChildren(tete, exterieur ? el('p', { class: 'ap-message' }, 'Ce verrou a été ouvert depuis l’extérieur (l’écran de ton enseignant·e).') : '', corps);
+    let note = '';
+    if (exterieur && exterieur.a) {
+      const v = []; for (let k = exterieur.de; k < exterieur.a; k++) v.push(k);
+      note = 'L’écran de ton enseignant·e compte ' + (v.length > 1 ? 'les verrous ' + v.slice(0, -1).join(', ') + ' et ' + v[v.length - 1] + ' comme ouverts' : 'le verrou ' + v[0] + ' comme ouvert') + ' pour ton groupe (validé' + (v.length > 1 ? 's' : '') + ' à la main, ou ouvert' + (v.length > 1 ? 's' : '') + ' sur un autre ordinateur). Voici le verrou ' + exterieur.a + '.';
+    } else if (exterieur && exterieur.morceau) note = 'L’écran de ton enseignant·e a compté le morceau de ton groupe pour ce verrou (validé à la main).';
+    z.replaceChildren(tete, note ? el('p', { class: 'ap-message', role: 'status' }, note) : '', corps);
     if (aideOrph && (et.type !== 'classe' || ph !== 'attente')) aideOrph = null;
     if (aideOrph) { morceau(corps, s, aideOrph.g); }
     else if (ph === 'reussi' && et.type === 'poste') reussiPoste(corps, s);
@@ -383,7 +406,7 @@
       bouton.disabled = true;
       let r;
       try { r = await options.juger(); } finally { bouton.disabled = false; }
-      if (r === 'vide') { retour(zoneRetour, 'Écris d’abord quelque chose : même un essai faux ouvre un indice.', 'encore'); return; }
+      if (r === 'vide') { retour(zoneRetour, 'Écris d’abord une réponse.', 'encore'); return; }
       if (r === true) { action = true; options.reussi(); return; }
       retour(zoneRetour, '<b>Pas encore.</b> ' + (r || 'Réessaie.'), 'encore');
       echelle.essai();
@@ -412,15 +435,19 @@
     const photo = el('figure', { class: 'ex-photo ex-photo-marg' });
     photo.append(document.createComment(' Ma couleur exacte est écrite juste en dessous, dans mon style. Pas dans tes yeux. '));
     photo.append(D.margouillat('rgb(' + r + ', ' + g + ', ' + b + ')', 'Le margouillat du verrou 1'));
-    photo.append(el('figcaption', { class: 'ap-petit' }, 'Le margouillat du verrou'));
+    // I8 : une trace VISIBLE, qui reste à l'écran ; I9 : un second chemin si l'inspecteur est bloqué,
+    // un texte de la couleur du fond, qui se lit en le sélectionnant (indice 2)
+    photo.append(el('figcaption', { class: 'ap-petit' }, 'Le margouillat du verrou. ', el('span', { class: 'ex-trace' }, 'Le code de cette page parle.')),
+      el('p', { class: 'ex-invisible ex-invisible-marg' }, 'Mon style, en clair : fill: rgb(' + r + ', ' + g + ', ' + b + ');'));
     z.append(msg('Premier verrou. Le mot de passe, c’est la couleur du margouillat de ce cadre.', 'Pas « vert » : sa couleur exacte, comme l’écrit le navigateur, en hexadécimal.'), photo);
     const attendu = V.couleur.reponse.slice(1);
     z.append(blocReponse({
       cle: 'couleur', champs: [champ('rep-couleur', 'Mot de passe (# et 6 chiffres hexadécimaux)', { placeholder: '#', maxlength: '20' })],
       aides: [
-        'À l’œil, on ne lit pas une couleur exacte : il existe des milliers de verts. Le navigateur, lui, connaît le sien. Où l’a-t-il écrit' + NB + '?',
-        'Clic droit sur le margouillat, puis « Inspecter » (ou la touche F12). Dans le panneau qui s’ouvre, les styles montrent <code>fill: rgb(…)</code> : rouge, vert, bleu, chacun de 0 à 255, en décimal.',
-        'Un exemple, sur une autre couleur : <code>rgb(18, 200, 255)</code>. 18 = 1 × 16 + 2 → <code>12</code>. 200 = 12 × 16 + 8 → <code>C8</code> (C vaut 12). 255 = 15 × 16 + 15 → <code>FF</code>. Le mot de passe serait <code>#12C8FF</code>.',
+        'À l’œil, on ne lit pas une couleur exacte : il existe des milliers de verts. Le navigateur, lui, connaît le sien. Sous le margouillat, une phrase dit où chercher.',
+        'Clic droit sur le margouillat, puis « Inspecter » (ou la touche F12). Dans le panneau qui s’ouvre, les styles montrent <code>fill: rgb(…)</code> : rouge, vert, bleu, chacun de 0 à 255, en décimal. Si l’inspecteur ne s’ouvre pas sur ton ordinateur : sélectionne tout le cadre du margouillat à la souris (ou Ctrl + A), un texte caché apparaît.',
+        // l'exemple : chaque composante est hors des plages tirées (rouge 0 à 60, vert 90 à 140, bleu 20 à 90) : R25
+        'Un exemple, sur une autre couleur : <code>rgb(250, 160, 9)</code>. 250 = 15 × 16 + 10 → <code>FA</code> (F vaut 15, A vaut 10). 160 = 10 × 16 + 0 → <code>A0</code>. 9 = 0 × 16 + 9 → <code>09</code> : deux chiffres, avec un zéro devant. Le mot de passe serait <code>#FAA009</code>.',
       ],
       juger() {
         const brut = $('rep-couleur').value; if (!normaliser(brut)) return 'vide';
@@ -433,7 +460,7 @@
           const noms = ['rouge', 'vert', 'bleu'];
           return noms.map((n, i) => n.charAt(0).toUpperCase() + n.slice(1) + ' : ' + (s.slice(2 * i, 2 * i + 2) === attendu.slice(2 * i, 2 * i + 2) ? 'juste' : 'pas encore')).join(' · ') + '.';
         }
-        if (/^[0-9A-F]{3}$/.test(s)) return 'Il faut six chiffres : deux pour le rouge, deux pour le vert, deux pour le bleu.';
+        if (/^[0-9A-F]{3,5}$/.test(s)) return 'Il faut six chiffres : deux pour le rouge, deux pour le vert, deux pour le bleu. Une couleur plus petite que 16 s’écrit avec un zéro devant (9 → 09).';
         return 'Le mot de passe : # suivi de 6 chiffres hexadécimaux (0 à 9, A à F).';
       },
       reussi() { (J_().ok = J_().ok || {})[1] = 1; P.sauver(); afficher(); },
@@ -456,12 +483,16 @@
       aides: [
         'Sur la photo légendée ' + e2 + ', compte les doigts levés : il n’y en a pas ' + e2 + '. Chaque doigt ne vaut donc pas 1.',
         'Un doigt levé = 1, un doigt baissé = 0 : une main, c’est 5 bits. Sur la photo légendée 1, seul le pouce est levé : il vaut 1. Les autres doigts valent 2, 4, 8 et 16, de l’index à l’auriculaire.',
-        'Un exemple, sur une autre main. De gauche à droite (de l’auriculaire au pouce) : baissé, levé, baissé, levé, levé. En binaire : <code>01011</code> = 8 + 2 + 1 = 11.',
+        // 11 n'est jamais la réponse d'un groupe (J.MAIN_EXEMPLE, exclu du tirage) : R25
+        'Un exemple, sur une autre main. De gauche à droite (de l’auriculaire au pouce) : baissé, levé, baissé, levé, levé. En binaire : <code>01011</code> = 8 + 2 + 1 = ' + J.MAIN_EXEMPLE + '.',
       ],
       juger() {
         const brut = $('rep-mains').value; if (!normaliser(brut)) return 'vide';
-        const n = lireNombre(brut);
+        const t = normaliser(brut).toUpperCase(), n = lireNombre(brut);
         if (n === x) return true;
+        // R27 : le bon nombre écrit dans une autre base est reconnu, et dit, sans être accepté
+        if (/^(0B)?[01]{2,5}$/.test(t) && parseInt(t.replace(/^0B/, ''), 2) === x) return 'C’est le bon nombre… en binaire. La serrure le veut en décimal.';
+        if (/^(0X)?[0-9A-F]{1,2}$/.test(t) && /[A-F]|^0X/.test(t) && parseInt(t.replace(/^0X/, ''), 16) === x) return 'C’est le bon nombre… en hexadécimal. La serrure le veut en décimal.';
         if (Number.isNaN(n)) return 'Écris un nombre en décimal.';
         let compte = 0, inverse = 0; for (let k = 0; k < 5; k++) { compte += (x >> k) & 1; inverse |= ((x >> k) & 1) << (4 - k); }
         if (n === compte) return 'Tu as compté les doigts levés. Regarde les légendes : elles ne comptent pas comme ça.';
@@ -514,8 +545,9 @@
       cle, bouton: 'Envoyer ma bande', champs: [],
       aides: [
         'Un chiffre hexadécimal donne 4 pixels. Traite les chiffres un par un, de gauche à droite.',
-        'Dans un paquet de 4 bits, les poids sont 8, 4, 2, 1. Par exemple, A = 10 = 8 + 2 → <code>1010</code> : noir, blanc, noir, blanc.',
-        'Un exemple, sur une autre ligne : <code>3C81</code>. 3 → <code>0011</code>, C → <code>1100</code>, 8 → <code>1000</code>, 1 → <code>0001</code>. Les pixels : □□■■ ■■□□ ■□□□ □□□■.',
+        // D, 9, 3, B : des chiffres qui ne sont dans aucune ligne de la fresque (R25)
+        'Dans un paquet de 4 bits, les poids sont 8, 4, 2, 1. Par exemple, D = 13 = 8 + 4 + 1 → <code>1101</code> : noir, noir, blanc, noir.',
+        'Un exemple, sur une autre ligne : <code>9D3B</code>. 9 → <code>1001</code>, D → <code>1101</code>, 3 → <code>0011</code>, B → <code>1011</code>. Les pixels : ■□□■ ■■□■ □□■■ ■□■■.',
       ],
       juger() {
         const fausses = [];
@@ -537,37 +569,54 @@
     const etat = (J_().saisies = J_().saisies || {})[cle] = (J_().saisies || {})[cle] || {};
     const octets = paquets.flatMap(p => p.octets);
     const ecrire = (h) => base === 'binaire' ? parseInt(h, 16).toString(2).padStart(8, '0') : h;
-    const accent = octets.some(h => parseInt(h, 16) > 0x7F);
     z.append(msg('Le dossier crache des octets. Chaque groupe en reçoit quelques-uns. Ensemble, ils forment un message.', 'Les tiens sont écrits en ' + base + '. Déchiffre-les : un caractère par case.'));
-    z.append(el('p', { class: 'ex-octets' }, ...octets.map(h => el('code', {}, ecrire(h)))));
+    // les paquets d'un groupe ne se suivent pas toujours (un caractère accentué ajouté) : un « … » marque le saut
+    const suite = [];
+    paquets.forEach(({ k, octets: o }, i) => {
+      if (i && k !== paquets[i - 1].k + 1) suite.push(el('span', { class: 'ex-saut', 'aria-label': 'plus loin dans le message' }, '…'));
+      suite.push(...o.map(h => el('code', {}, ecrire(h))));
+    });
+    z.append(el('p', { class: 'ex-octets' }, ...suite));
     const cases = el('div', { class: 'ex-cases' });
     paquets.forEach(({ k }, i) => {
+      if (i && k !== paquets[i - 1].k + 1) cases.append(el('span', { class: 'ex-saut', 'aria-hidden': 'true' }, '…'));
       const inp = el('input', { type: 'text', class: 'ap-champ ex-case', maxlength: '2', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Caractère ' + (i + 1) + ' sur ' + paquets.length, value: etat[k] || '' });
+      const voisin = (sens) => { let n = sens > 0 ? inp.nextElementSibling : inp.previousElementSibling; while (n && n.tagName !== 'INPUT') n = sens > 0 ? n.nextElementSibling : n.previousElementSibling; return n; };
       inp.addEventListener('input', () => {
         let v = inp.value.slice(-1); if (v === ' ') v = ESP;
         inp.value = v; etat[k] = v; P.sauver();
-        if (v && inp.nextElementSibling) inp.nextElementSibling.focus();
+        if (v && voisin(1)) voisin(1).focus();
       });
-      inp.addEventListener('keydown', (ev) => { if (ev.key === 'Backspace' && !inp.value && inp.previousElementSibling) inp.previousElementSibling.focus(); });
+      inp.addEventListener('keydown', (ev) => { if (ev.key === 'Backspace' && !inp.value && voisin(-1)) voisin(-1).focus(); });
       cases.append(inp);
     });
     z.append(el('div', { class: 'ex-cases-cadre' }, el('p', { class: 'ap-label' }, paquets.length + ' cases pour ' + octets.length + ' octets'), cases, el('p', { class: 'ap-petit', html: 'Pour une espace, appuie sur la barre d’espace : la case affiche ' + ESP + '.' })));
     z.append(blocReponse({
       cle, bouton: 'Envoyer mes caractères', champs: [],
+      // I11 : l'indice 1 parle de ce que l'élève voit (plus d'octets que de cases), pas d'un accent invisible.
+      // Les exemples (o, k, !, ç) ne sont pas dans le message : R25.
       aides: [
-        'Relis la fresque : 41 = A, 42 = B. Et 43' + NB + '? Un octet, un caractère.' + (base === 'binaire' ? ' Tes octets sont en binaire : passe d’abord en hexadécimal, 4 bits par chiffre.' : ''),
-        'Cette correspondance a un nom : la table ASCII (de 00 à 7F). Cherche-la sur Internet, ou demande-la à un groupe.' + (accent ? ' As-tu remarqué l’accent' + NB + '? Tu as plus d’octets que de cases : un octet au-delà de 7F n’est pas dans la table ASCII. Ce texte est en UTF-8 : un caractère accentué y tient sur deux octets.' : ''),
-        'Un exemple, sur un autre message : <code>4F 4B 20 21</code> → O, K, espace, ! → « OK ! ». Et en UTF-8, <code>C3 A0</code> → « à » : deux octets, un seul caractère.',
+        'Relis la fresque : 41 = A, 42 = B. Et 43' + NB + '? Un octet, un caractère… presque : as-tu remarqué que tu as plus d’octets que de cases' + NB + '?' + (base === 'binaire' ? ' Tes octets sont en binaire : passe d’abord en hexadécimal, 4 bits par chiffre.' : ''),
+        'Cette correspondance a un nom : la table ASCII (de 00 à 7F). Cherche-la sur Internet, ou demande-la à un groupe. Un octet au-delà de 7F n’est pas dans la table ASCII : ce texte est en UTF-8, où une lettre accentuée tient sur deux octets.',
+        'Un exemple, sur un autre message : <code>6F 6B 21</code> → o, k, ! → « ok! ». En majuscules, ce serait <code>4F 4B</code> : une majuscule et sa minuscule n’ont pas le même octet. Et en UTF-8, <code>C3 A7</code> → « ç » : deux octets, un seul caractère.',
       ],
+      // B4 : la comparaison est exacte (casse et accent compris) ; R27 : une case juste à la casse près le sait
       juger() {
         if (paquets.every(({ k }) => !etat[k])) return 'vide';
-        let n = 0, eSansAccent = false;
+        let n = 0, casse = 0, sansAccent = false;
+        const sansMarque = (c) => c.normalize('NFD').replace(/\p{M}/gu, '');
         for (const { k, octets: o } of paquets) {
           const attendu = J.caractere(o), v = (etat[k] || '') === ESP ? ' ' : (etat[k] || '');
-          if (v.toUpperCase() !== attendu.toUpperCase()) { n++; if (o.length > 1 && /^[EeÃã]$/.test(v)) eSansAccent = true; }
+          if (v === attendu) continue;
+          n++;
+          if (v.toUpperCase() === attendu.toUpperCase() || v.toLowerCase() === attendu.toLowerCase()) casse++;
+          else if (o.length > 1 && (sansMarque(v).toUpperCase() === sansMarque(attendu).toUpperCase() || /^[Ãã]$/.test(v))) sansAccent = true;
         }
         if (!n) return true;
-        return (n === 1 ? 'Une case ne va pas encore.' : n + ' cases ne vont pas encore.') + (eSansAccent ? ' Deux de tes octets ne font qu’un seul caractère.' : '');
+        let t = n === 1 ? 'Une case ne va pas encore.' : n + ' cases ne vont pas encore.';
+        if (casse) t += (casse === n ? (n === 1 ? ' Elle est juste' : ' Elles sont justes') : ' Parmi elles, ' + casse + (casse === 1 ? ' est juste' : ' sont justes')) + ' à la majuscule près : en ASCII, majuscule et minuscule n’ont pas le même octet (4B donne K, 6B donne k). Écris exactement ce que dit l’octet.';
+        if (sansAccent) t += ' Deux de tes octets ne font qu’un seul caractère, accentué : lequel exactement' + NB + '?';
+        return t;
       },
       reussi: fini,
     }));
@@ -584,21 +633,23 @@
       inp.addEventListener('input', () => { etat[k] = inp.value; P.sauver(); });
       return el('div', { class: 'ex-octet' }, el('label', { class: 'ap-label', for: 'oct-' + k }, nom(k)), el('code', { class: 'ex-bin' }, b.slice(0, 4) + ' ' + b.slice(4)), el('span', { class: 'ex-fleche', 'aria-hidden': 'true' }, '→'), inp);
     });
-    const signe = octets.some(o => o.signe);
     z.append(blocReponse({
       cle, bouton: 'Envoyer mes valeurs', champs: [el('div', { class: 'ex-octets-champs' }, ...champs)],
+      // les exemples (−5 et 42) ne sont aucun des huit octets : R25
       aides: [
-        'Un octet = 8 bits, de poids 128, 64, 32, 16, 8, 4, 2, 1.' + (signe ? ' Et le message du déluge commence par un mot : « SIGNÉ ».' : ''),
-        'Un octet signé s’écrit en complément à deux : si son premier bit vaut 1, le nombre est négatif. On lit l’octet sans signe, puis on retire 256.',
+        'Un octet = 8 bits, de poids 128, 64, 32, 16, 8, 4, 2, 1. Et le message du déluge commence par un mot : « SIGNÉS ».',
+        'Un octet signé s’écrit en complément à deux : si son premier bit vaut 1, le nombre est négatif. On lit l’octet sans signe, puis on retire 256. Si son premier bit vaut 0, il est positif : on le lit tel quel.',
         'Deux exemples, sur d’autres octets. <code>11111011</code>, signé : sans signe 251, puis 251 − 256 = −5. <code>00101010</code>, signé : premier bit 0, il est positif : 42.',
       ],
       juger() {
         if (octets.every(({ k }) => !normaliser(etat[k]))) return 'vide';
         const msgs = [];
-        for (const { k, hex, signe: sg } of octets) {
-          const v = lireNombre(String(etat[k] || '').replace(/[−–]/g, '-')), juste = J.valeurOctet(hex, sg);
+        for (const { k, hex } of octets) {
+          const v = lireNombre(String(etat[k] || '').replace(/[−–]/g, '-')), juste = J.valeurOctet(hex);
           if (v === juste) continue;
-          if (sg && v === parseInt(hex, 16)) msgs.push(nom(k) + ' : c’est sa lecture sans signe. Relis le début du message du déluge.');
+          if (juste < 0 && v === parseInt(hex, 16)) msgs.push(nom(k) + ' : c’est sa lecture sans signe. Relis le début du message du déluge.');
+          else if (juste < 0 && v === -juste) msgs.push(nom(k) + ' : presque. Son premier bit vaut 1 : en complément à deux, il est négatif.');
+          else if (!normaliser(etat[k])) msgs.push(nom(k) + ' : à remplir.');
           else msgs.push(nom(k) + ' : pas encore.');
         }
         return msgs.length ? msgs.join(' ') : true;
@@ -609,16 +660,24 @@
 
   /* ── L'attente : son morceau est rendu, les autres groupes cherchent ── */
   function attente(z, s) {
-    z.append(msg('Ton morceau est rendu. Le verrou ne s’ouvre que quand toute la classe a rendu le sien.'));
+    // R26 : « rendu » n'est pas « ouvert », et « juste sur ce poste » n'est pas « compté par l'enseignant·e »
+    const compte = !!P.classe && bit(P.classe.m[P.g - 1], s);
+    z.append(msg('Ton morceau est juste. Le verrou ne s’ouvre que quand toute la classe a rendu le sien.'));
+    z.append(el('p', { class: 'ap-message', role: 'status' }, P.sansReseau() ? 'Sans réseau : ton morceau n’est compté qu’une fois ton reçu tapé par ton enseignant·e.'
+      : compte ? 'L’écran de ton enseignant·e a compté ton morceau.' : 'Ton morceau part vers l’écran de ton enseignant·e… (il n’est pas encore compté).'));
     const orph = P.enDirect() ? P.orphelins(s) : [];
     if (orph.length) {
       z.append(el('div', { class: 'ap-carte ex-orphelins' }, el('p', {}, 'Des morceaux n’ont plus de groupe (' + liste(orph, 'groupe', 'groupes') + ' retiré' + (orph.length > 1 ? 's' : '') + ') : prends-en un.'),
         ...orph.map(g => el('button', { type: 'button', class: 'ap-bt', onclick: () => { aideOrph = { s, g }; afficher(); } }, 'Décoder le morceau du groupe ' + g))));
     }
     const cherchent = P.enDirect() ? P.cherchent(s) : null;
-    if (cherchent && cherchent.length) z.append(el('p', { class: 'ex-gros' }, 'Cherchent encore : ' + liste(cherchent, 'le groupe', 'les groupes') + '.'), el('p', {}, 'Allez les aider : sans donner la réponse, montrez comment vous avez fait.'));
-    if (P.sansReseau()) z.append(el('div', { class: 'ap-message' }, el('p', {}, 'Sans réseau : montre ce reçu à ton enseignant·e. Quand tous les groupes auront rendu, il ou elle donnera le code de passage qui ouvre la suite.')));
-    z.append(el('p', { class: 'ex-recu' }, 'Ton reçu : ', el('code', { class: 'ex-gros-code' }, P.recu(s))));
+    if (cherchent && cherchent.length) z.append(el('p', { class: 'ex-gros' }, 'Cherchent encore : ' + liste(cherchent, 'le groupe', 'les groupes') + '.'), el('p', {}, 'Va les aider : sans donner la réponse, montre comment tu as fait.'));
+    if (P.sansReseau()) recuSansReseau(z, s, 'Quand tous les groupes auront rendu, il ou elle donnera le code de passage qui ouvre la suite.');
+  }
+  // sans réseau seulement : le reçu à dicter (en direct, l'écran de l'enseignant·e compte seul)
+  function recuSansReseau(z, s, suite) {
+    z.append(el('div', { class: 'ap-message' }, el('p', {}, 'Montre ce reçu à ton enseignant·e : il ou elle le tape dans la ligne de ton groupe. ' + suite)),
+      el('p', { class: 'ex-recu' }, 'Ton reçu : ', el('code', { class: 'ex-gros-code' }, P.recu(s))));
   }
 
   /* ── Les verrous de classe ouverts ── */
@@ -640,7 +699,7 @@
     z.append(msg('Ça parle de la position. Retenez-le.'), suivant(4));
   }
   function positionOuverte(z, reprise) {
-    const vals = DON.position.map((h, k) => J.valeurOctet(h, k === 0 || k === 4));
+    const vals = DON.position.map((h) => J.valeurOctet(h));
     if (reprise) z.append(el('p', { class: 'ap-message' }, 'Ce poste n’a pas encore ouvert le coffre de la position. Retape la position trouvée par la classe.'));
     z.append(msg('Les huit octets sont là, en décimal. Assemblez la position. Le déluge a dit comment.'));
     const ligne = (nom, a) => el('tr', {}, el('th', { scope: 'row' }, nom), ...a.map(v => el('td', {}, el('code', {}, String(v).replace('-', '−')))));
@@ -651,13 +710,14 @@
       champs: [el('div', { class: 'ex-deux' }, champ('rep-lat', 'Latitude', { maxlength: '14', inputmode: 'text' }), champ('rep-lon', 'Longitude', { maxlength: '14', inputmode: 'text' }))],
       aides: [
         'Une position GPS : deux nombres, en degrés, avec des chiffres après la virgule. Lequel des quatre octets donne les degrés' + NB + '?',
-        'Relis le message du déluge : le premier octet donne les degrés, avec son signe ; chacun des trois autres donne deux chiffres après la virgule, dans l’ordre.',
-        'Un exemple, sur d’autres octets : −7 | 12 | 5 | 99 → −7,120599 (5 s’écrit 05 : deux chiffres).',
+        'Relis le message du déluge : le premier octet donne les degrés, avec le signe du nombre ; chacun des trois autres donne deux décimales, dans l’ordre. Un nombre négatif a toutes ses parties négatives : le signe ne s’écrit qu’une fois, devant.',
+        // des octets qui ne sont aucun des huit de la position : R25
+        'Un exemple, sur d’autres octets : −7 | −21 | −5 | −99 → −7,210599 (5 s’écrit 05 : deux chiffres).',
       ],
       async juger() {
         const a = lire($('rep-lat').value), b = lire($('rep-lon').value);
         if (!normaliser($('rep-lat').value) && !normaliser($('rep-lon').value)) return 'vide';
-        if (!a || !b) return 'Écris deux nombres, avec une virgule ou un point (exemple : −7,120599).';
+        if (!a || !b) return 'Écris deux nombres, avec une virgule ou un point (comme −7,210599), le signe une seule fois, devant.';
         if (await ouvrirCoffre(a, b)) return true;
         const f = (x) => Number(x).toFixed(6);
         if ((a.split('.')[1] || '').length !== 6 || (b.split('.')[1] || '').length !== 6) return 'Six chiffres après la virgule : deux par octet.';
@@ -706,33 +766,48 @@
       aides: [
         'Chaque groupe a un nombre dans son carnet, écrit à sa façon. Réunissez-les tous : au tableau, par exemple.',
         'Le nom de la salle s’écrit en octets avec la table ASCII, comme au déluge. Ensuite : tout dans la même base, puis l’addition, posée en binaire avec ses retenues (1 + 1 = 10).',
-        'Un exemple, avec une autre salle et deux groupes. « B2 » = <code>42</code> et <code>32</code> (hexadécimal) = 66 et 50. Nombres gardés : <code>0A</code> (hexadécimal) = 10 et <code>00101</code> (binaire) = 5. Somme : 66 + 50 + 10 + 5 = 131 = <code>10000011</code>.',
+        // une salle, des nombres et une clé qui ne sont ceux d'aucune partie : 3 et 5 ne sont jamais une main, 129 jamais une clé (R25)
+        'Un exemple, avec une autre salle et deux groupes. « B7 » = <code>42</code> et <code>37</code> (hexadécimal) = 66 et 55. Nombres gardés : <code>03</code> (hexadécimal) = 3 et <code>00101</code> (binaire) = 5. Somme : 66 + 55 + 3 + 5 = 129 = <code>10000001</code>.',
       ],
       juger() {
-        const brut = normaliser($('rep-cle').value); if (!brut) return 'vide';
-        const attendu = cleAttendue(), c = E.lireCode(P.code), gardes = J.classe(c.lettres, c.groupes);
+        let brut = normaliser($('rep-cle').value); if (!brut) return 'vide';
+        brut = brut.replace(/^0[bB]/, '');                 // 0b101… : l'écriture de Python, acceptée (R2)
+        const attendu = cleAttendue(), c = E.lireCode(P.code), gardes = J.classe(c.lettres, c.groupes), salle = attendu - gardes.reduce((a, b) => a + b, 0);
         if (!/^[01]+$/.test(brut)) {
+          // R27 : la bonne somme dans une autre base est reconnue et dite, jamais acceptée
           if (/^\d+$/.test(brut) && Number(brut) === attendu) return 'C’est la bonne somme… en décimal. Le boîtier ne lit que le binaire.';
+          if (/^(0[xX])?[0-9A-Fa-f]+$/.test(brut) && parseInt(brut.replace(/^0[xX]/, ''), 16) === attendu) return 'C’est la bonne somme… en hexadécimal. Le boîtier ne lit que le binaire.';
           return 'Le boîtier ne lit que le binaire : des 0 et des 1.';
         }
         const v = parseInt(brut, 2);
         if (v === attendu) return true;
-        if (v === attendu - 126) return 'Il manque le nom de la salle.';
-        if (gardes.some(x => v === attendu - x)) return 'Il manque un nombre gardé. Avez-vous ceux de tous les groupes' + NB + '?';
-        return 'Refais la somme, colonne par colonne.';
+        // un retour n'affirme que ce qu'il a vérifié (R3) : ce qui manque, s'il se reconnaît ; sinon, les trois vérifications
+        const manque = attendu - v, G = gardes.length;
+        if (manque === salle) return 'Il manque le nom de la salle.';
+        if (manque === 32) return 'Le nom de la salle s’écrit en majuscule : M et m n’ont pas le même octet.';
+        if (G <= 16 && manque > 0) {
+          for (let masque = 1; masque < (1 << G); masque++) {
+            let x = 0, n = 0; for (let i = 0; i < G; i++) if (masque >> i & 1) { x += gardes[i]; n++; }
+            if (x === manque) return n === 1 ? 'Il manque un nombre gardé. As-tu ceux de tous les groupes' + NB + '?' : 'Il manque ' + n + ' nombres gardés. As-tu ceux de tous les groupes' + NB + '?';
+            if (x + salle === manque) return 'Il manque le nom de la salle, et ' + (n === 1 ? 'un nombre gardé' : n + ' nombres gardés') + '.';
+          }
+        }
+        return 'Vérifie les deux octets de la salle, le nombre de chaque groupe (converti dans la même base), puis l’addition.';
       },
       reussi() { P.rendre(6); afficher(); },
     }));
   }
   function boitierReussi(z) {
     z.append(msg('<b>Ta clé est la bonne.</b> Le boîtier attend celle des autres groupes : il faut toute la classe.'));
+    if (P.sansReseau()) { recuSansReseau(z, 6, 'Quand tous les groupes ont la clé, la partie est finie : ton enseignant·e le voit sur son écran.'); return; }
     const ch = P.cherchent(6) || [];
-    if (ch.length) z.append(el('p', { class: 'ex-gros' }, 'Doivent encore entrer la clé : ' + liste(ch, 'le groupe', 'les groupes') + '.'), el('p', {}, 'Allez les aider : la clé est la même pour tout le monde, mais chaque groupe doit la trouver ou la comprendre.'));
+    if (ch.length) z.append(el('p', { class: 'ex-gros' }, 'Doivent encore entrer la clé : ' + liste(ch, 'le groupe', 'les groupes') + '.'), el('p', {}, 'Va les aider : la clé est la même pour tout le monde, mais chaque groupe doit la trouver ou la comprendre.'));
   }
   function finale(z) {
     document.body.classList.add('ex-fini');
     z.append(el('div', { class: 'ex-finale' }, el('p', { class: 'ex-finale-ecran', 'aria-hidden': 'true' }, '--:--'), el('h2', { class: 'ap-titre ap-titre-neon' }, 'Désamorcée.')),
-      msg('Le compte à rebours s’est arrêté. Merci.', 'Vous avez lu une couleur dans le code, compté sur vos doigts en binaire, peint une image en hexadécimal, décodé de l’ASCII et de l’UTF-8, retrouvé un nombre négatif en complément à deux, et posé une addition binaire. Ensemble.', 'Je disparais. On se recroisera peut-être, dans une autre page.'));
+      msg('Toute la classe a trouvé la clé. Le compte à rebours s’est arrêté. Merci.', 'Vous avez lu une couleur dans le code, compté sur vos doigts en binaire, peint une image en hexadécimal, décodé de l’ASCII et de l’UTF-8, retrouvé des nombres négatifs en complément à deux, et trouvé une addition, écrite en binaire. Ensemble.', 'Je disparais. On se recroisera peut-être, dans une autre page.'),
+      el('p', { class: 'ex-fin-fiction' }, 'C’était un jeu : il n’y a jamais eu de bombe, ni de saboteurs, ni d’informateur.'));
   }
 
   /* ══════════════ Le départ ══════════════ */

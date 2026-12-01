@@ -67,6 +67,10 @@
   };
   // Qui tient le morceau k ?
   E.tenants = function (n, groupes, k) { const r = []; for (let g = 1; g <= groupes; g++) if (E.repartir(n, groupes, g).includes(k)) r.push(g); return r; };
+  // Les morceaux du groupe g pour l'étape s : le jeu peut donner sa propre répartition (def.morceaux),
+  // par exemple tournée selon le code de partie, pour que les morceaux difficiles ne tombent pas toujours
+  // sur le même numéro de groupe ; sinon, la répartition en paquets qui se suivent.
+  E.morceauxDe = (def, s, lettres, groupes, g) => def.morceaux ? def.morceaux(s, lettres, groupes, g) : E.repartir(def.etapes[s].morceaux, groupes, g);
 
   /* ── Mémoire de l'appareil (rechargement, coupure) ── */
   // Tout ce qui est gardé l'est sur l'appareil, avec une date de fin ; rien n'est envoyé.
@@ -113,10 +117,24 @@
   };
 
   /* ── Codes de passage et reçus ─────────────── */
-  // Trois ou quatre lettres tirées de la graine de la séance : l'écran de l'enseignant·e les calcule,
-  // le poste aussi. Un code de passage ouvre une porte ; un reçu prouve qu'un groupe a rendu un morceau.
+  // Un code de passage (4 lettres) ouvre une porte ; un reçu (3 lettres) dit qu'un groupe a rendu un morceau.
+  // - En direct (ou en démo), un code de passage vient d'un SECRET tiré sur l'écran de l'enseignant·e, qui ne
+  //   le quitte jamais : les postes ne reçoivent que l'empreinte LENTE de chaque code (PBKDF2, 600 000 tours),
+  //   assez pour vérifier un code tapé (une fraction de seconde), trop pour essayer les 331 776 codes pendant
+  //   une séance (plusieurs heures sur un ordinateur de la salle).
+  // - Sans réseau, le poste ne reçoit rien : le code se calcule à partir du code de partie, comme le reçu.
+  //   Un·e élève qui lit ce fichier et sait programmer peut donc le recalculer ; c'est la limite, dite dans le LISEZMOI.
   E.lettres = function (texte, n) { const r = E.hasard(E.graine(texte)); let s = ''; for (let i = 0; i < n; i++) s += ALPHA[Math.floor(r() * 24)]; return s; };
-  E.codePassage = (jeu, lettres, groupes, porte) => E.lettres('passage|' + jeu + '|' + lettres + '|' + groupes + '|' + porte, 4);
+  E.codePassage = (jeu, lettres, groupes, porte, secret) => secret
+    ? E.lettres('passage|' + secret + '|' + jeu + '|' + porte, 4)
+    : E.lettres('passage|' + jeu + '|' + lettres + '|' + groupes + '|' + porte, 4);
+  E.nouveauSecret = () => { const a = new Uint8Array(16); crypto.getRandomValues(a); return [...a].map(x => x.toString(16).padStart(2, '0')).join(''); };
+  E.TOURS_EMPREINTE = 600000;
+  E.empreinteLente = async function (code, jeu, lettres, groupes) {
+    const cle = await crypto.subtle.importKey('raw', texteVersOctets(E.lireLettres(code)), 'PBKDF2', false, ['deriveBits']);
+    const sel = texteVersOctets('escape-nsi|passage|' + jeu + '|' + lettres + '|' + groupes);
+    return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: sel, iterations: E.TOURS_EMPREINTE }, cle, 64));
+  };
   E.recu = (jeu, lettres, groupes, g, etape) => E.lettres('recu|' + jeu + '|' + lettres + '|' + groupes + '|' + g + '|' + etape, 3);
   E.lireLettres = (t) => String(t || '').toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g, '').replace(/0/g, 'O').replace(/1/g, 'I');
 
@@ -198,7 +216,7 @@
   const entier = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
   const bits = (v, n) => typeof v === 'string' && v.length === n && /^[01]*$/.test(v);
   // L'état diffusé par l'écran de l'enseignant·e. etapes : les étapes du jeu (pour les longueurs).
-  E.etatValide = function (m, etapes) {
+  E.etatValide = function (m, etapes, portes) {
     if (!m || m.t !== 'etat' || m.v !== 1 || !entier(m.G, 1, E.GROUPES_MAX)) return false;
     const G = m.G, n = etapes.length;
     if (![m.lance, m.b, m.p, m.fini].every(x => x === 0 || x === 1)) return false;
@@ -213,6 +231,10 @@
       else if (m.cov[s] !== undefined) return false;
     }
     if (Object.keys(m.cov).some(k => !/^\d+$/.test(k) || !etapes[k] || !etapes[k].morceaux)) return false;
+    // pc : les empreintes lentes des codes de passage (porte → 16 chiffres hexadécimaux), jamais les codes
+    if (!m.pc || typeof m.pc !== 'object' || Array.isArray(m.pc)) return false;
+    const ids = (portes || []).map(p => p.id);
+    if (Object.entries(m.pc).some(([k, v]) => !ids.includes(k) || typeof v !== 'string' || !/^[0-9a-f]{16}$/.test(v))) return false;
     return true;
   };
   // « rendu » : un groupe (g) a fini une étape ou rendu son morceau (s) ; pour : le groupe retiré qu'il a aidé.
@@ -232,25 +254,28 @@
   };
 
   /* ── L'échelle d'aide : jamais la solution ── */
-  // Rien avant un premier essai ; puis un indice de plus à chaque demande, du coup d'œil
-  // à l'outil, puis à un exemple résolu sur d'autres valeurs. Le dernier cran n'est jamais la réponse.
-  // niveaux : des fonctions ou des textes (HTML du jeu, jamais reçu). etat : { lus, essais } (gardé par l'appelant).
+  // Rien avant un premier essai faux (un envoi vide ne compte pas) ; puis chaque essai faux rend disponible
+  // UN indice de plus : du coup d'œil à l'outil, puis à un exemple résolu sur d'autres valeurs.
+  // Le dernier cran n'est jamais la réponse. niveaux : des fonctions ou des textes (HTML du jeu, jamais reçu).
+  // etat : { lus, essais } (gardé par l'appelant) ; essais = le nombre d'essais faux.
   E.Echelle = function (zone, niveaux, etat, auChangement) {
     etat.lus = etat.lus || 0; etat.essais = etat.essais || 0;
     const liste = E.el('div', { class: 'ex-indices' });
     const bouton = E.el('button', { type: 'button', class: 'ap-bt ap-bt-mini ex-bt-indice' });
     const note = E.el('p', { class: 'ap-petit ex-note-indice' });
     zone.replaceChildren(liste, E.el('div', { class: 'ex-ligne-indice' }, bouton, note));
+    const NB = String.fromCharCode(0x202F);
     function dessiner() {
       liste.replaceChildren(...niveaux.slice(0, etat.lus).map((n, i) => {
         const t = typeof n === 'function' ? n() : n;
         return E.el('div', { class: 'ex-indice' }, E.el('p', { class: 'ex-indice-titre' }, i === niveaux.length - 1 ? 'Indice ' + (i + 1) + ' sur ' + niveaux.length + ' · un exemple' : 'Indice ' + (i + 1) + ' sur ' + niveaux.length), E.el('div', { html: t }));
       }));
-      if (etat.essais === 0) { bouton.hidden = true; note.textContent = 'Les indices s’ouvrent après un premier essai, même faux.'; }
-      else if (etat.lus >= niveaux.length) { bouton.hidden = true; note.textContent = 'Tous les indices sont ouverts. Le dernier est un exemple : refais la même chose avec tes valeurs. Encore bloqué·e' + String.fromCharCode(0x202F) + '? Demande à un groupe qui a fini, ou à ton enseignant·e.'; }
-      else { bouton.hidden = false; bouton.textContent = etat.lus === 0 ? 'Un indice' : 'Indice suivant'; note.textContent = ''; }
+      const dispo = Math.min(niveaux.length, etat.essais);
+      if (etat.lus >= niveaux.length) { bouton.hidden = true; note.textContent = 'Tous les indices sont ouverts. Le dernier est un exemple : refais la même chose avec tes valeurs. Encore bloqué·e' + NB + '? Demande la méthode à un groupe qui a fini, ou à ton enseignant·e.'; }
+      else if (etat.lus < dispo) { bouton.hidden = false; bouton.textContent = etat.lus === 0 ? 'Un indice' : 'Indice suivant'; note.textContent = ''; }
+      else { bouton.hidden = true; note.textContent = etat.essais === 0 ? 'Un indice s’ouvre après un premier essai.' : 'Un autre indice s’ouvrira après un nouvel essai.'; }
     }
-    bouton.addEventListener('click', () => { etat.lus = Math.min(niveaux.length, etat.lus + 1); dessiner(); if (auChangement) auChangement(); const d = liste.lastElementChild; if (d) { d.setAttribute('tabindex', '-1'); d.focus({ preventScroll: false }); } });
+    bouton.addEventListener('click', () => { etat.lus = Math.min(niveaux.length, etat.essais, etat.lus + 1); dessiner(); if (auChangement) auChangement(); const d = liste.lastElementChild; if (d) { d.setAttribute('tabindex', '-1'); d.focus({ preventScroll: false }); } });
     dessiner();
     return { essai() { etat.essais++; dessiner(); if (auChangement) auChangement(); }, dessiner };
   };
