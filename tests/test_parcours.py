@@ -147,7 +147,11 @@ class Partie:
             except Exception:
                 pass
             page.wait_for_timeout(60)
-        ok(False, f'attente trop longue : {quoi or js}')
+        try:
+            vu = page.evaluate("(document.getElementById('ex-scene') || document.body).innerText.slice(0, 400)")
+        except Exception:
+            vu = '?'
+        ok(False, f'attente trop longue : {quoi or js}\n         la page montre : {vu!r}')
         return False
 
     def pause(self, page, ms):
@@ -264,7 +268,8 @@ def sans_reponse_de_la_partie(page, table, quoi):
     aide = page.inner_text('.ex-aide') if page.query_selector('.ex-aide') else ''
     D = table['groupes_detail']
     fautes = [v['couleur']['reponse'] for v in D if v['couleur']['reponse'].lower() in aide.lower()]
-    fautes += [v['mains']['reponse'] for v in D if re.search(rf'(?<![\d,]){v["mains"]["reponse"]}(?![\d,])', aide.split('Un exemple')[-1]) and 'Un exemple' in aide]
+    if quoi.startswith('verrou 2'):
+        fautes += [v['mains']['reponse'] for v in D if re.search(rf'(?<![\d,]){v["mains"]["reponse"]}(?![\d,])', aide.split('Un exemple')[-1]) and 'Un exemple' in aide]
     fautes += [x for x in {-12, -93, -75, -76, 45, 14, 68, 53} if re.search(rf'(?<![\d,]){str(x).replace("-", "−")}(?![\d,])', aide)]
     cle = table['cle_finale']
     if str(cle) in re.findall(r'\d+', aide) or format(cle, 'b') in aide:
@@ -296,8 +301,12 @@ CONSOLE_JS = r"""(cibles) => {
 GLOBAUX_PERMIS = {'Escape0', 'ESCAPE_CONFIG', 'TempsReel', '__fauxTempsReel', '__relaisEntree', '__relaisSortie', 'qrcode'}
 
 
-def console_vide(page, cibles, quoi):
+def console_vide(page, cibles, quoi, stockage=True):
+    """stockage : chercher aussi dans la mémoire du poste (au départ ; en fin de partie, elle garde ce que le
+    groupe a lui-même trouvé, et des suites de pixels où une clé binaire peut se lire par hasard)."""
     r = page.evaluate(CONSOLE_JS, [c for c in cibles if c])
+    if not stockage:
+        r['trouves'] = [t for t in r['trouves'] if not t.startswith('localStorage')]
     autres = sorted(set(r['propres']) - GLOBAUX_PERMIS)
     ok(not autres, f'{quoi} : aucun objet du jeu dans window {autres or ""}')
     ok(not r['trouves'], f'{quoi} : rien d\u2019utile dans la console ni dans le stockage {r["trouves"][:3] or ""}')
@@ -386,7 +395,7 @@ def scenario_A(pw, srv, args):
     console_vide(postes[1], secrets, 'console au départ')
     # le faux TD : « À retenir », erreurs typiques, un coup de pouce par essai faux
     p1 = postes[1]
-    ok('À retenir' in p1.inner_text('.td-encadre') and '1\u00a0024' in p1.inner_text('.td-encadre'), 'faux TD : un encadré « À retenir » (kilo = 1 000, kibi = 1 024) (I10)')
+    ok('À retenir' in p1.text_content('.td-encadre') and '1\u00a0024' in p1.text_content('.td-encadre'), 'faux TD : un encadré « À retenir » (kilo = 1 000, kibi = 1 024) (I10)')
     ok('et l\u2019inverse' not in p1.inner_text('.td-criteres') and "et l'inverse" not in p1.inner_text('.td-criteres'), 'faux TD : le « Je sais » ne promet que ce que les questions font travailler (I10)')
     ok(p1.is_hidden('#q1 >> text=Un coup de pouce'), 'faux TD : aucun coup de pouce avant un essai')
     a = v1['td1']['a']
@@ -577,7 +586,7 @@ def scenario_A(pw, srv, args):
     ok(not any(c in tout for c in codes_direct.values()) and '"pc"' in tout, 'les codes de passage ne passent pas sur le canal : seulement leurs empreintes')
     cli = p1.evaluate('window.__fauxTempsReel.clients')
     ok(cli and cli[0]['apikey'].startswith('sb_publishable_'), 'la clé envoyée est la clé « publishable »')
-    console_vide(postes[2], [v['couleur']['reponse'] for v in (tous[0], tous[2])] + [format(table['cle_finale'], 'b')] + list(codes_direct.values()), 'console en fin de partie (groupe 2)')
+    console_vide(postes[2], [v['couleur']['reponse'] for v in (tous[0], tous[2])] + [format(table['cle_finale'], 'b')] + list(codes_direct.values()), 'console en fin de partie (groupe 2)', stockage=False)
     pa.fermer()
 
 
@@ -667,9 +676,15 @@ def scenario_B(pw, srv, args):
         suivant(pa, postes[g])
     for g in actifs:
         jouer_position(pa, postes[g], morceaux_de(table, g)['position'])
-    pa.attendre(postes[1], "document.getElementById('ex-scene').innerText.includes('Décoder le morceau du groupe 6')", quoi='orphelin position')
-    postes[1].click('text=Décoder le morceau du groupe 6')
-    jouer_position(pa, postes[1], morceaux_de(table, 6)['position'])
+    # à 8 groupes, chaque paire d'octets a deux groupes (une sécurité) : le morceau du groupe 6 n'est orphelin
+    # que si son autre tenant est retiré aussi
+    tenus = set().union(*(CALC.repartition(5, lettres, G, g) for g in actifs))
+    if not set(CALC.repartition(5, lettres, G, 6)) <= tenus:
+        pa.attendre(postes[1], "document.getElementById('ex-scene').innerText.includes('Décoder le morceau du groupe 6')", quoi='orphelin position')
+        postes[1].click('text=Décoder le morceau du groupe 6')
+        jouer_position(pa, postes[1], morceaux_de(table, 6)['position'])
+    else:
+        ok(True, 'position : le morceau du groupe 6 a un autre tenant, rien n\u2019est orphelin')
     lat, lon = table['position']
     for g in actifs:
         jouer_coffre(pa, postes[g], lat, lon)

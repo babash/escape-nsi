@@ -1,14 +1,14 @@
 /* Escape NSI : l'écran de l'enseignant·e (en plus de applis.css et escape.css). Code MIT, Babash - NSI Tani Malandi. */
 .ex-intro { max-width: 52rem; }
 .ex-preparer { display: grid; gap: 14px; max-width: 46rem; }
-.ex-reglages { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.ex-reglages { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); }
 .ex-choix { border: 1px solid var(--td-trait); padding: 8px 12px; margin: 0; }
 .ex-choix label { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; }
 .ex-ens-tete { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
 .ex-ens-code { flex: 1 1 20rem; }
 .ex-ens-code p { margin: 4px 0; }
 .ex-qr { width: min(200px, 60vw); }
-.ex-ens-grille { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); align-items: start; }
+.ex-ens-grille { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); align-items: start; }
 .ex-ens-chrono > * + * { margin-top: 10px; }
 .ex-gros-chrono { margin: 0; font: 400 clamp(3rem, 9vw, 5.5rem)/1 var(--td-signal); letter-spacing: .06em; }
 .ex-gros-chrono[data-etat="prolongation"]::before { content: "Prolongation "; font-size: .4em; vertical-align: middle; }
@@ -39,4 +39,4 @@
 .ex-champ-recu.ap-champ { width: 5.2rem; min-height: 36px; padding: 4px 6px; }
 .ap-projete .ex-cache-projete, .ap-projete .ex-intro { display: none; }   /* I7 : la projection ne dévoile aucune idée */
 .ap-projete .ex-gros-chrono { font-size: clamp(5rem, 14vw, 9rem); }
-#ens { display: grid; gap: 16px; }
+#ens { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }

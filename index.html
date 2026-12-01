@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Escape NSI</title>
   <meta name="description" content="Escape games de NSI à jouer en classe entière : chaque groupe a ses énigmes, et certains verrous demandent les morceaux de toute la classe.">
-  <script>try { var t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { }</script>
+  <script>(function () { try { var t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { } })();</script>
   <script>function Escape0(l) { if (!l.dataset.fait) { l.dataset.fait = '1'; l.href = l.dataset.repli; } }</script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="https://babash.github.io/Babash-NSI-SNT/assets/signal-commun.css" data-repli="commun/site/signal-commun.css" onerror="Escape0(this)">

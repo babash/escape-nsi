@@ -281,7 +281,7 @@
     if (quoi === 'tic') return;
     const ph = phase(), s = L().etape;
     // en attente, la scène suit aussi les groupes qui cherchent et les morceaux sans groupe
-    const suivi = ph === 'attente' || ph === 'reussi' ? JSON.stringify([P.enDirect() && P.orphelins(s), P.enDirect() && P.cherchent(s), P.sansReseau()]) : '';
+    const suivi = ph === 'attente' || ph === 'reussi' ? JSON.stringify([P.enDirect() && P.orphelins(s), P.enDirect() && P.cherchent(s), P.sansReseau(), P.compte(s)]) : '';
     const cle = s + ':' + ph + ':' + (aideOrph ? aideOrph.g : '') + ':' + suivi;
     if (cle !== sceneCle) {
       // R26 : un changement venu de l'écran de l'enseignant·e (validation à la main, reprise sur un autre
@@ -784,7 +784,7 @@
         // un retour n'affirme que ce qu'il a vérifié (R3) : ce qui manque, s'il se reconnaît ; sinon, les trois vérifications
         const manque = attendu - v, G = gardes.length;
         if (manque === salle) return 'Il manque le nom de la salle.';
-        if (manque === 32) return 'Le nom de la salle s’écrit en majuscule : M et m n’ont pas le même octet.';
+        if (manque === -32) return 'Le nom de la salle s’écrit en majuscule : M et m n’ont pas le même octet.';
         if (G <= 16 && manque > 0) {
           for (let masque = 1; masque < (1 << G); masque++) {
             let x = 0, n = 0; for (let i = 0; i < G; i++) if (masque >> i & 1) { x += gardes[i]; n++; }
