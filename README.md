@@ -37,7 +37,7 @@ Le mode d'emploi complet, le déroulé minute par minute et les réponses : [bin
 ## Données des élèves
 
 - **Enregistré en ligne** : rien. Le lien en direct passe par les canaux temps réel (diffusion et présence) du projet Supabase des applications du site, **sans aucune table**, comme QuizzNSI.
-- **Ce qui circule** : de chaque poste, son numéro de groupe, l'étape où il en est et les morceaux rendus ; de l'écran de l'enseignant·e, le chrono et l'avancement de la classe. Ni nom, ni pseudo, ni réponse.
+- **Ce qui circule** : de chaque poste, un identifiant tiré au hasard à l'ouverture de la page, son numéro de groupe, l'étape où il en est et les morceaux rendus ; de l'écran de l'enseignant·e, le chrono, l'avancement de la classe et les empreintes lentes des codes de passage (jamais les codes). Ni nom, ni pseudo, ni réponse.
 - **Sur l'appareil** : l'avancement du groupe (étape, morceaux, indices ouverts), effacé au premier chargement après 12 heures ; sur l'écran de l'enseignant·e, l'état de la partie, effacé après 6 heures ou par « Nouvelle partie ».
 
 Le détail : [commun/LISEZMOI.md](commun/LISEZMOI.md), « Ce qui circule ».
@@ -72,6 +72,6 @@ Conçu par Babash - NSI Tani Malandi pour les classes de NSI de l'académie de M
 - **Le code** (les fichiers `.html`, `.css`, `.js` et `.py`, hors bibliothèques et polices) est sous licence [MIT](LICENSE).
 - **Les contenus pédagogiques** (textes des jeux, énigmes, dessins, ce README et les LISEZMOI) sont sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.fr).
 - **Les bibliothèques** de `commun/vendor/` (le client temps réel de [Supabase](https://supabase.com), [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) de Kazuhiko Arase) : licence MIT, notices dans [commun/vendor/LICENCES-BIBLIOTHEQUES.txt](commun/vendor/LICENCES-BIBLIOTHEQUES.txt). « QR Code » est une marque déposée de DENSO WAVE.
-- **Les polices** de `commun/site/fonts/` (Atkinson Hyperlegible, JetBrains Mono, Anton, VT323) : licence SIL OFL 1.1, textes dans le même dossier.
+- **Les polices** de `commun/site/fonts/` (Atkinson Hyperlegible, JetBrains Mono, Anton, VT323) : licence SIL OFL 1.1 ; « TD Symboles » : un sous-ensemble de DejaVu Sans (licence de DejaVu, `LICENCE-dejavu.txt`). Textes dans le même dossier, avec la copie de `assets/fonts/LISEZMOI.md` du site, que la feuille copiée cite.
 
 Une fiction : ni bombe, ni saboteurs, ni informateur réels.

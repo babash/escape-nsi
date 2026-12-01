@@ -97,7 +97,7 @@
           return diag(x, [{ val: a * 1024, msg: 'Tu as multiplié par 1' + NB + '024 : c’est le préfixe kibi (Kio, Mio, Gio). Kilo, méga, giga, téra multiplient par 1' + NB + '000.' },
             { val: a, msg: 'On passe à une unité 1' + NB + '000 fois plus petite : le nombre devient 1' + NB + '000 fois plus grand.' }, { val: a / 1000, msg: 'On passe à une unité 1' + NB + '000 fois plus petite : le nombre devient 1' + NB + '000 fois plus grand.' }]); },
         // l'exemple (1,5 To) n'est jamais une donnée tirée (2 à 64, entières) : règle R25
-        aides: ['On passe à une unité plus petite : le nombre devient plus grand. Combien de ' + v.td1.vers + ' dans 1' + NBSP + v.td1.de + NB + '? Relis l’encadré « À retenir ».', 'Exemple, sur une autre taille : 1,5' + NBSP + 'To = 1,5 × 1' + NB + '000' + NBSP + 'Go = 1' + NB + '500' + NBSP + 'Go.'] },
+        aides: ['On passe à une unité plus petite : le nombre devient plus grand. Combien de ' + v.td1.vers + ' dans 1' + NBSP + v.td1.de + NB + '? Relis l’encadré «' + NBSP + 'À retenir' + NBSP + '».', 'Exemple, sur une autre taille : 1,5' + NBSP + 'To = 1,5 × 1' + NB + '000' + NBSP + 'Go = 1' + NB + '500' + NBSP + 'Go.'] },
       { n: 2, consigne: 'Un fichier de musique pèse ' + v.td2.b + NBSP + 'Mo. Combien de mégabits (Mbit) cela fait-il' + NB + '?', etiquette: 'En Mbit :',
         juge(x) { const b = V().td2.b; if (x === b * 8) return true;
           return diag(x, [{ val: b / 8, msg: 'Un octet contient 8 bits : il y a plus de bits que d’octets.' }, { val: b, msg: 'Mo et Mbit ne sont pas la même unité : 1 octet = 8 bits.' }, { val: b * 8000, msg: 'On reste en méga : seuls les octets deviennent des bits.' }]); },
@@ -186,7 +186,7 @@
         el('h2', { id: 'bascule-titre', class: 'ap-signal' }, 'Message entrant'),
         el('div', { class: 'ex-msg ex-msg-grand' }, el('span', { class: 'ex-msg-sig' }, signe()), texte),
         // une trace : un texte de la couleur du fond. Il se lit en le sélectionnant, ou dans l'inspecteur.
-        el('p', { class: 'ex-invisible' }, 'Le code de cette page parle. Clic droit, « Inspecter ».'),
+        el('p', { class: 'ex-invisible' }, 'Le code de cette page parle. Clic droit, «' + NBSP + 'Inspecter' + NBSP + '».'),
         bouton);
       bouton.addEventListener('click', () => { J_().basculeVue = 1; action = true; if (L().etape < 1) P.avancer(1); else P.sauver(); afficher(); });
       document.body.append(el('div', { class: 'ex-voile ap', id: 'ex-voile' }, carte));
@@ -302,7 +302,7 @@
       // ordinateur) est dit tel qu'il est, avec le verrou qu'il concerne, jamais comme l'état du verrou affiché
       let exterieur = null;
       if (!action && etapeVue >= 1 && L().etape > etapeVue) exterieur = { de: etapeVue, a: L().etape };
-      else if (!action && etapeVue >= 1 && L().etape === etapeVue && DEF.etapes[s].type === 'classe' && bit(L().rendus, s) && !bit(rendusVus, s)) exterieur = { morceau: s };
+      else if (!action && etapeVue >= 1 && L().etape === etapeVue && DEF.etapes[s].type !== 'poste' && bit(L().rendus, s) && !bit(rendusVus, s)) exterieur = { morceau: s };
       sceneCle = cle; etapeVue = L().etape; rendusVus = L().rendus; action = false;
       scene(ph, exterieur);
     } else rendusVus = L().rendus;
@@ -362,7 +362,7 @@
           : ['Ont déjà ouvert ce verrou : ', 'A déjà ouvert ce verrou : ', 'Aucun autre groupe n’a encore ouvert ce verrou.'];
         lignes.push(el('p', {}, fini.length ? (fini.length > 1 ? fait[0] : fait[1]) + liste(fini, 'le groupe', 'les groupes') + '. Bloqué·e' + NB + '? Demande-leur la méthode, pas la réponse.' : fait[2]));
       } else if (cherchent.length) {
-        lignes.push(el('p', {}, (DEF.etapes[s].type === 'classe' ? 'N’ont pas encore rendu leur morceau : ' : DEF.etapes[s].type === 'final' ? 'N’ont pas encore la clé : ' : 'N’ont pas encore ouvert ce verrou : ') + liste(cherchent, 'le groupe', 'les groupes') + '. Va les aider : sans donner la réponse, montre comment tu as fait.'));
+        lignes.push(el('p', {}, (DEF.etapes[s].type === 'classe' ? 'N’ont pas encore rendu leur morceau : ' : DEF.etapes[s].type === 'final' ? 'N’ont pas encore la clé : ' : 'N’ont pas encore ouvert ce verrou : ') + liste(cherchent, 'le groupe', 'les groupes') + (DEF.etapes[s].type === 'poste' || (J_().trouve && J_().trouve[s]) ? '. Va les aider : sans donner la réponse, montre comment tu as fait.' : '. Tu peux aller les aider, ou chercher avec eux.')));
       } else {
         const orph = DEF.etapes[s].type === 'classe' ? P.orphelins(s) : [];
         lignes.push(el('p', {}, orph.length ? 'Il reste des morceaux sans groupe (' + liste(orph, 'groupe', 'groupes') + ' retiré' + (orph.length > 1 ? 's' : '') + ') : un groupe qui a fini peut les prendre.'
@@ -386,7 +386,7 @@
     if (exterieur && exterieur.a) {
       const v = []; for (let k = exterieur.de; k < exterieur.a; k++) v.push(k);
       note = 'L’écran de ton enseignant·e compte ' + (v.length > 1 ? 'les verrous ' + v.slice(0, -1).join(', ') + ' et ' + v[v.length - 1] + ' comme ouverts' : 'le verrou ' + v[0] + ' comme ouvert') + ' pour ton groupe (validé' + (v.length > 1 ? 's' : '') + ' à la main, ou ouvert' + (v.length > 1 ? 's' : '') + ' sur un autre ordinateur). Voici le verrou ' + exterieur.a + '.';
-    } else if (exterieur && exterieur.morceau) note = 'L’écran de ton enseignant·e a compté le morceau de ton groupe pour ce verrou (validé à la main).';
+    } else if (exterieur && exterieur.morceau) note = DEF.etapes[exterieur.morceau].type === 'final' ? 'L’écran de ton enseignant·e a validé le boîtier pour ton groupe (à la main).' : 'L’écran de ton enseignant·e a compté le morceau de ton groupe pour ce verrou (validé à la main).';
     z.replaceChildren(tete, note ? el('p', { class: 'ap-message', role: 'status' }, note) : '', corps);
     if (aideOrph && (et.type !== 'classe' || ph !== 'attente')) aideOrph = null;
     if (aideOrph) { morceau(corps, s, aideOrph.g); }
@@ -455,12 +455,12 @@
     // un texte de la couleur du fond, qui se lit en le sélectionnant (indice 2)
     photo.append(el('figcaption', { class: 'ap-petit' }, 'Le margouillat du verrou. ', el('span', { class: 'ex-trace' }, 'Le code de cette page parle.')),
       el('p', { class: 'ex-invisible ex-invisible-marg' }, 'Mon style, en clair : fill: rgb(' + r + ', ' + g + ', ' + b + ');'));
-    z.append(msg('Premier verrou. Le mot de passe, c’est la couleur du margouillat de ce cadre.', 'Pas « vert » : sa couleur exacte, comme l’écrit le navigateur, en hexadécimal.'), photo);
+    z.append(msg('Premier verrou. Le mot de passe, c’est la couleur du margouillat de ce cadre.', 'Pas «' + NBSP + 'vert' + NBSP + '» : sa couleur exacte, comme l’écrit le navigateur, en hexadécimal.'), photo);
     z.append(blocReponse({
       cle: 'couleur', champs: [champ('rep-couleur', 'Mot de passe (# et 6 chiffres hexadécimaux)', { placeholder: '#', maxlength: '20' })],
       aides: [
         'À l’œil, on ne lit pas une couleur exacte : il existe des milliers de verts. Le navigateur, lui, connaît le sien. Sous le margouillat, une phrase dit où chercher.',
-        'Clic droit sur le margouillat, puis « Inspecter » (ou la touche F12). Dans le panneau qui s’ouvre, les styles montrent <code>fill: rgb(…)</code> : rouge, vert, bleu, chacun de 0 à 255, en décimal. Si l’inspecteur ne s’ouvre pas sur ton ordinateur : sélectionne tout le cadre du margouillat à la souris (ou Ctrl + A), un texte caché apparaît.',
+        'Clic droit sur le margouillat, puis «' + NBSP + 'Inspecter' + NBSP + '» (ou la touche F12). Dans le panneau qui s’ouvre, les styles montrent <code>fill: rgb(…)</code> : rouge, vert, bleu, chacun de 0 à 255, en décimal. Si l’inspecteur ne s’ouvre pas sur ton ordinateur : sélectionne tout le cadre du margouillat à la souris (ou Ctrl + A), un texte caché apparaît.',
         // l'exemple : chaque composante est hors des plages tirées (rouge 0 à 60, vert 90 à 140, bleu 20 à 90) : R25
         'Un exemple, sur une autre couleur : <code>rgb(250, 160, 9)</code>. 250 = 15 × 16 + 10 → <code>FA</code> (F vaut 15, A vaut 10). 160 = 10 × 16 + 0 → <code>A0</code>. 9 = 0 × 16 + 9 → <code>09</code> : deux chiffres, avec un zéro devant. Le mot de passe serait <code>#FAA009</code>.',
       ],
@@ -524,7 +524,8 @@
   function morceau(z, s, g) {
     const c = E.lireCode(P.code), mm = g === P.g ? M : J.morceaux(c.lettres, c.groupes, g), pour = g === P.g ? null : g;
     if (pour) z.append(el('p', { class: 'ap-message' }, 'Tu décodes le morceau du groupe ' + g + ', retiré de la partie. ', el('button', { type: 'button', class: 'ap-discret', onclick: () => { aideOrph = null; sceneCle = ''; afficher(); } }, 'Revenir')));
-    const fini = () => { action = true; if (pour) { P.rendre(s, pour); aideOrph = null; sceneCle = ''; } else P.rendre(s); afficher(); };
+    // la marque « trouvé sur ce poste » (R26) : sans elle, un morceau compté l'a été par l'écran de l'enseignant·e
+    const fini = () => { action = true; if (pour) { P.rendre(s, pour); aideOrph = null; sceneCle = ''; } else { (J_().trouve = J_().trouve || {})[s] = 1; P.rendre(s); } afficher(); };
     if (s === 3) fresqueMorceau(z, mm, fini, pour);
     else if (s === 4) delugeMorceau(z, mm, fini, pour);
     else if (s === 5) positionMorceau(z, mm, fini, pour);
@@ -615,7 +616,7 @@
       aides: [
         'Relis la fresque : 41 = A, 42 = B. Et 43' + NB + '? Un octet, un caractère… presque : as-tu remarqué que tu as plus d’octets que de cases' + NB + '?' + (base === 'binaire' ? ' Tes octets sont en binaire : passe d’abord en hexadécimal, 4 bits par chiffre.' : ''),
         'Cette correspondance a un nom : la table ASCII (de 00 à 7F). Cherche-la sur Internet, ou demande-la à un groupe. Un octet au-delà de 7F n’est pas dans la table ASCII : ce texte est en UTF-8, où une lettre accentuée tient sur deux octets.',
-        'Un exemple, sur un autre message : <code>6F 6B 21</code> → o, k, ! → « ok! » (en minuscules : une minuscule n’a pas le même octet que sa majuscule). Et en UTF-8, <code>C5 93</code> → « œ » : deux octets, un seul caractère.',
+        'Un exemple, sur un autre message : <code>6F 6B 21</code> → o, k, ! → «' + NBSP + 'ok!' + NBSP + '» (en minuscules : une minuscule n’a pas le même octet que sa majuscule). Et en UTF-8, <code>C5 93</code> → «' + NBSP + 'œ' + NBSP + '» : deux octets, un seul caractère.',
       ],
       // B4 : la comparaison est exacte (casse et accent compris) ; R27 : une case juste à la casse près le sait
       juger() {
@@ -654,7 +655,7 @@
       cle, bouton: 'Envoyer mes valeurs', champs: [el('div', { class: 'ex-octets-champs' }, ...champs)],
       // les exemples (−5 et 42) ne sont aucun des huit octets : R25
       aides: [
-        'Un octet = 8 bits, de poids 128, 64, 32, 16, 8, 4, 2, 1. Et le message du déluge commence par un mot : « SIGNÉS ».',
+        'Un octet = 8 bits, de poids 128, 64, 32, 16, 8, 4, 2, 1. Et le message du déluge commence par un mot : «' + NBSP + 'SIGNÉS' + NBSP + '».',
         'Un octet signé s’écrit en complément à deux : si son premier bit vaut 1, le nombre est négatif. On lit l’octet sans signe, puis on retire 256. Si son premier bit vaut 0, il est positif : on le lit tel quel.',
         'Deux exemples, sur d’autres octets. <code>11111011</code>, signé : sans signe 251, puis 251 − 256 = −5. <code>00101010</code>, signé : premier bit 0, il est positif : 42.',
       ],
@@ -681,18 +682,23 @@
   /* ── L'attente : son morceau est rendu, les autres groupes cherchent ── */
   function attente(z, s) {
     // R26 : « rendu » n'est pas « ouvert », et « juste sur ce poste » n'est pas « compté par l'enseignant·e »
-    const compte = !!P.classe && bit(P.classe.m[P.g - 1], s);
-    z.append(msg('Ton morceau est juste. Le verrou ne s’ouvre que quand toute la classe a rendu le sien.'));
-    z.append(el('p', { class: 'ap-message', role: 'status' }, P.sansReseau() ? 'Sans réseau : ton morceau n’est compté qu’une fois ton reçu tapé par ton enseignant·e.'
-      : compte ? 'L’écran de ton enseignant·e a compté ton morceau.' : 'Ton morceau part vers l’écran de ton enseignant·e… (il n’est pas encore compté).'));
+    const compte = !!P.classe && bit(P.classe.m[P.g - 1], s), ici = !!(J_().trouve && J_().trouve[s]);
+    if (!ici) {
+      // validé à la main, ou rendu sur un autre ordinateur : ce poste n'a rien envoyé
+      z.append(msg('Le morceau de ton groupe est compté par l’écran de ton enseignant·e (validé à la main, ou rendu sur un autre ordinateur). Le verrou ne s’ouvre que quand toute la classe a rendu le sien.'));
+    } else {
+      z.append(msg('Ton morceau est juste. Le verrou ne s’ouvre que quand toute la classe a rendu le sien.'));
+      z.append(el('p', { class: 'ap-message', role: 'status' }, P.sansReseau() ? 'Sans réseau : ton morceau n’est compté qu’une fois ton reçu tapé par ton enseignant·e.'
+        : compte ? 'L’écran de ton enseignant·e a compté ton morceau.' : 'Ton morceau part vers l’écran de ton enseignant·e… (il n’est pas encore compté).'));
+    }
     const orph = P.enDirect() ? P.orphelins(s) : [];
     if (orph.length) {
       z.append(el('div', { class: 'ap-carte ex-orphelins' }, el('p', {}, 'Des morceaux n’ont plus de groupe (' + liste(orph, 'groupe', 'groupes') + ' retiré' + (orph.length > 1 ? 's' : '') + ') : prends-en un.'),
         ...orph.map(g => el('button', { type: 'button', class: 'ap-bt', onclick: () => { aideOrph = { s, g }; afficher(); } }, 'Décoder le morceau du groupe ' + g))));
     }
     const cherchent = P.enDirect() ? P.cherchent(s) : null;
-    if (cherchent && cherchent.length) z.append(el('p', { class: 'ex-gros' }, 'N’ont pas encore rendu leur morceau : ' + liste(cherchent, 'le groupe', 'les groupes') + '.'), el('p', {}, 'Va les aider : sans donner la réponse, montre comment tu as fait.'));
-    if (P.sansReseau()) recuSansReseau(z, s, 'Quand tous les groupes auront rendu, il ou elle donnera le code de passage qui ouvre la suite.');
+    if (cherchent && cherchent.length) z.append(el('p', { class: 'ex-gros' }, 'N’ont pas encore rendu leur morceau : ' + liste(cherchent, 'le groupe', 'les groupes') + '.'), el('p', {}, ici ? 'Va les aider : sans donner la réponse, montre comment tu as fait.' : 'Tu peux aller les aider, ou chercher ton morceau avec eux.'));
+    if (P.sansReseau() && ici) recuSansReseau(z, s, 'Quand tous les groupes auront rendu, il ou elle donnera le code de passage qui ouvre la suite.');
   }
   // sans réseau seulement : le reçu à dicter (en direct, l'écran de l'enseignant·e compte seul)
   function recuSansReseau(z, s, suite) {
@@ -741,7 +747,8 @@
         if (await ouvrirCoffre(a, b)) return true;
         const f = (x) => Number(x).toFixed(6);
         if ((a.split('.')[1] || '').length !== 6 || (b.split('.')[1] || '').length !== 6) return 'Six chiffres après la virgule : deux par octet.';
-        if (await essai(f(-Number(a)), f(b)) || await essai(f(a), f(-Number(b)))) return 'Regarde le signe : le premier octet de la latitude est signé.';
+        if (await essai(f(-Number(a)), f(b))) return 'Regarde le signe de la latitude : son premier octet est négatif.';
+        if (await essai(f(a), f(-Number(b)))) return 'Regarde le signe de la longitude : son premier octet est positif.';
         if (await essai(f(b), f(a))) return 'Latitude et longitude sont inversées.';
         return null;
       },
@@ -779,7 +786,7 @@
     return [...new TextEncoder().encode(coffre.salle)].reduce((a, b) => a + b, 0) + J.classe(c.lettres, c.groupes).reduce((a, b) => a + b, 0);
   }
   function boitier(z) {
-    z.append(msg('Le boîtier est là, quelque part dans la salle. Il demande une clé, en binaire.', 'Le dossier dit : « le nom de la salle, octet par octet, plus le nombre gardé par chaque groupe ». Tous les groupes. Sans exception.'));
+    z.append(msg('Le boîtier est là, quelque part dans la salle. Il demande une clé, en binaire.', 'Le dossier dit : «' + NBSP + 'le nom de la salle, octet par octet, plus le nombre gardé par chaque groupe' + NBSP + '». Tous les groupes. Sans exception.'));
     z.append(el('div', { class: 'ex-boitier-dessin', 'aria-hidden': 'true' }, el('span', {}, '--:--')));
     z.append(blocReponse({
       cle: 'boitier', bouton: 'Entrer la clé', champs: [champ('rep-cle', 'Clé (en binaire)', { maxlength: '40', inputmode: 'numeric' })],
@@ -787,7 +794,7 @@
         'Chaque groupe a un nombre dans son carnet, écrit à sa façon. Réunissez-les tous : au tableau, par exemple.',
         'Le nom de la salle s’écrit en octets avec la table ASCII, comme au déluge. Ensuite : tout dans la même base, puis l’addition, posée en binaire avec ses retenues (1 + 1 = <code>10</code>).',
         // une salle, des nombres et une clé qui ne sont ceux d'aucune partie : 3 et 5 ne sont jamais une main, 129 jamais une clé (R25)
-        'Un exemple, avec une autre salle et deux groupes. « B7 » = <code>42</code> et <code>37</code> (hexadécimal) = 66 et 55. Nombres gardés : <code>03</code> (hexadécimal) = 3 et <code>00101</code> (binaire) = 5. Somme : 66 + 55 + 3 + 5 = 129 = <code>10000001</code>.',
+        'Un exemple, avec une autre salle et deux groupes. «' + NBSP + 'B7' + NBSP + '» = <code>42</code> et <code>37</code> (hexadécimal) = 66 et 55. Nombres gardés : <code>03</code> (hexadécimal) = 3 et <code>00101</code> (binaire) = 5. Somme : 66 + 55 + 3 + 5 = 129 = <code>10000001</code>.',
       ],
       juger() {
         let brut = normaliser($('rep-cle').value); if (!brut) return 'vide';
@@ -803,10 +810,17 @@
         const gs = gardes.map((_, i) => J.ecrireGarde(J.groupe(c.lettres, c.groupes, i + 1).garde));
         return J.retourCle(parseInt(brut, 2), attendu, gardes, gs.map(x => x.texte), gs.map(x => x.base), salle);
       },
-      reussi() { P.rendre(6); afficher(); },
+      reussi() { (J_().trouve = J_().trouve || {})[6] = 1; P.rendre(6); afficher(); },
     }));
   }
   function boitierReussi(z) {
+    const ici = !!(J_().trouve && J_().trouve[6]);
+    if (!ici) {
+      z.append(msg('L’écran de ton enseignant·e compte le boîtier comme réussi pour ton groupe (validé à la main) : la clé n’a pas été entrée sur ce poste. Le boîtier attend celle des autres groupes.'));
+      const ch0 = P.enDirect() ? P.cherchent(6) || [] : [];
+      if (ch0.length) z.append(el('p', { class: 'ex-gros' }, 'Doivent encore entrer la clé : ' + liste(ch0, 'le groupe', 'les groupes') + '.'));
+      return;
+    }
     z.append(msg('<b>Ta clé est la bonne.</b> Le boîtier attend celle des autres groupes : il faut toute la classe.'));
     if (P.sansReseau()) { recuSansReseau(z, 6, 'Quand tous les groupes ont la clé, la partie est finie : ton enseignant·e le voit sur son écran.'); return; }
     const ch = P.cherchent(6) || [];

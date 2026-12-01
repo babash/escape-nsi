@@ -47,10 +47,10 @@ En `direct`, une partie est un canal temps réel de Supabase (diffusion et prés
 |---|---|---|---|
 | un poste | tous (présence) | `{ id, r: 'poste', g, e, m, h }` : un identifiant tiré au hasard, le numéro du groupe, l'étape en cours, les morceaux rendus (un bit par étape), les morceaux pris pour un groupe retiré | à chaque changement |
 | un poste | l'enseignant·e (diffusion) | `{ t: 'rendu', g, s, pour? }` : le groupe g a fini l'étape s (ou rendu le morceau du groupe `pour`) ; `{ t: 'bonjour', g }` en arrivant | au moment où ça arrive |
-| l'enseignant·e | tous (diffusion) | `{ t: 'etat', G, lance, b, p, fini, r, e[], m[], x, cov, ouv, pc }` : le temps qui reste (ms), l'avancement de chaque groupe, les morceaux rendus, les groupes retirés, les étapes de classe ouvertes, et `pc`, les **empreintes lentes** des codes de passage (jamais les codes) | toutes les 2 secondes et à chaque changement |
+| l'enseignant·e | tous (diffusion) | `{ t: 'etat', v: 1, G, lance, b, p, fini, r, e[], m[], x, cov, ouv, pc }` : la version du format (`v`), le temps qui reste (ms), l'avancement de chaque groupe, les morceaux rendus, les groupes retirés, les étapes de classe ouvertes, et `pc`, les **empreintes lentes** des codes de passage (jamais les codes) | toutes les 2 secondes et à chaque changement |
 | l'enseignant·e | tous (présence) | `{ id, r: 'hote' }` | à l'ouverture |
 
-Ni nom, ni pseudo, ni réponse, ni texte libre. Chaque message reçu passe un schéma strict (`Escape.etatValide`, `renduValide`, `presenceValide`) et est ignoré s'il n'est pas conforme.
+Ni nom, ni pseudo, ni réponse, ni texte libre. Si la WebSocket ne s'ouvre pas, la bibliothèque envoie la même diffusion par une requête HTTP (`POST /realtime/v1/api/broadcast`, en-tête `apikey` avec la clé « publishable ») : les mêmes messages, rien d'enregistré. Chaque message reçu passe un schéma strict (`Escape.etatValide`, `renduValide`, `presenceValide`) et est ignoré s'il n'est pas conforme.
 
 ### Ce qui est gardé, et où
 
@@ -79,7 +79,7 @@ Jusqu'où cela résiste : un·e élève qui lit le code du jeu (ou pose un point
 
 `Escape.Echelle(zone, niveaux, etat, auChangement)` : rien avant un premier essai faux ; puis **chaque essai faux rend disponible un indice de plus** (un envoi vide ne compte pas). Convention des jeux : trois niveaux, **attirer l'œil**, **nommer l'outil**, **un exemple résolu sur d'autres valeurs**. Le dernier n'est jamais la réponse ; ensuite, la page renvoie vers un groupe qui a fini, ou l'enseignant·e. `etat` (`{ lus, essais }`) est gardé par le poste.
 
-### Trois règles pour tout jeu
+### Cinq règles pour tout jeu
 
 - **R25 : aucune valeur d'exemple n'est une réponse.** Une valeur montrée en exemple (indice, coup de pouce, retour, légende d'une photo) est tirée hors des réponses de **tous** les groupes de la partie, et hors des étapes de leur calcul. Le script de `source/` du jeu le vérifie sur des milliers de codes de partie, de 3 à 16 groupes.
 - **R26 : un message ne dit que l'état vrai** du poste et du verrou, dans chaque mode (en direct, sans réseau, groupe retiré, validé à la main, repris ailleurs) : « rendu » n'est pas « ouvert », « juste sur ce poste » n'est pas « compté par l'écran de l'enseignant·e ». `P.compte(s)` dit si l'écran a compté l'étape s ; un code de passage dit s'il a changé quelque chose.

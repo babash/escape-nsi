@@ -8,7 +8,7 @@ Escape game de **première NSI**, thème « Représentation des données : types
 
 La page s'ouvre comme un TD en ligne ordinaire du site, « Bits, octets et préfixes » (un « À retenir », trois questions). Quand tous les groupes ont fini (ou au bout de 4 minutes), toutes les pages se dérèglent en même temps, et un informateur anonyme s'incruste, signé d'un petit margouillat vert : « Ne dites rien au prof. Ce n'est pas un exercice. » Il a volé à des saboteurs un dossier chiffré à six verrous ; au bout, une bombe et sa position. La position déchiffrée tombe… dans la salle de classe. Son nom, `M1`, écrit en ASCII, sert à désamorcer.
 
-La salle et sa position sont écrites en dur (données par l'enseignant) : `M1`, à (−12,937576 ; 45,146853). Elles ne sont dans la page que chiffrées.
+La salle et sa position sont écrites en dur (données par l'enseignant) : `M1`, à (−12,937576 ; 45,146853). La salle n'est dans la page que chiffrée (le coffre). La position, elle, y est aussi en octets : c'est l'énigme du verrou 5.
 
 ## Le déroulé et le minutage (classe moyenne, 8 groupes, 50 minutes)
 

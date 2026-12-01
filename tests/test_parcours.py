@@ -778,6 +778,8 @@ def scenario_B(pw, srv, args):
     ens.once('dialog', lambda d: d.accept())
     ens.locator('.ex-table-groupes tbody tr').nth(7).locator('text=Valider l\u2019étape à la main').click()
     pa.attendre(postes[8], "document.getElementById('ex-scene').innerText.includes('a compté le morceau de ton groupe')", quoi='R26 : morceau validé à la main, dit')
+    t8 = texte(postes[8])
+    ok('Ton morceau est juste' not in t8 and 'compté par l\u2019écran de ton enseignant' in t8 and 'montre comment tu as fait' not in t8, 'fresque validée à la main : ni « juste » ni « montre comment tu as fait », mais « compté par l\u2019écran » (R26)')
     pa.attendre(postes[5], "document.getElementById('ex-classe').innerText.includes('A déjà rendu son morceau : le groupe 8')", quoi='B3 : les autres lisent « a rendu son morceau »')
     for g in (1, 2, 3, 4, 5, 7):
         jouer_fresque(pa, postes[g], sorted(morceaux_de(table, g)['fresque'].items()))
@@ -794,14 +796,22 @@ def scenario_B(pw, srv, args):
     actifs = [1, 2, 3, 4, 5, 7, 8]
     for g in actifs:
         suivant(pa, postes[g])
-    for g in actifs:
+    ens.once('dialog', lambda d: d.accept())
+    ens.locator('.ex-table-groupes tbody tr').nth(7).locator('text=Valider l\u2019étape à la main').click()
+    pa.attendre(postes[8], "document.getElementById('ex-scene').innerText.includes('compté par l\u2019écran de ton enseignant')", quoi='R26 : déluge validé à la main')
+    ok('Ton morceau est juste' not in texte(postes[8]), 'déluge validé à la main : le groupe lit « compté par l\u2019écran », pas « juste » (R26)')
+    for g in actifs[:-1]:
         jouer_deluge(pa, postes[g], [c for _, c in sorted(morceaux_de(table, g)['deluge'].items())])
     pa.attendre(postes[1], "document.getElementById('ex-scene').innerText.includes('Décoder le morceau du groupe 6')", quoi='orphelin déluge')
     postes[1].click('text=Décoder le morceau du groupe 6')
     jouer_deluge(pa, postes[1], [c for _, c in sorted(morceaux_de(table, 6)['deluge'].items())])
     for g in actifs:
         suivant(pa, postes[g])
-    for g in actifs:
+    ens.once('dialog', lambda d: d.accept())
+    ens.locator('.ex-table-groupes tbody tr').nth(7).locator('text=Valider l\u2019étape à la main').click()
+    pa.attendre(postes[8], "document.getElementById('ex-scene').innerText.includes('compté par l\u2019écran de ton enseignant')", quoi='R26 : position validé à la main')
+    ok('Ton morceau est juste' not in texte(postes[8]), 'position validé à la main : le groupe lit « compté par l\u2019écran », pas « juste » (R26)')
+    for g in actifs[:-1]:
         jouer_position(pa, postes[g], morceaux_de(table, g)['position'])
     # à 8 groupes, chaque paire d'octets a deux groupes (une sécurité) : le morceau du groupe 6 n'est orphelin
     # que si son autre tenant est retiré aussi
@@ -855,8 +865,14 @@ def scenario_B(pw, srv, args):
         r = postes[5].inner_text('.ex-retour')
         ok(attendu_txt in r and 'Il manque' not in r, f'8 groupes, boîtier : retenue {ecart:+d} → « {r[:70]}… »')
     pa.capture(postes[5], 'boitier-retenue-8', plein=False)
+    ens.once('dialog', lambda d: d.accept())
+    ens.locator('.ex-table-groupes tbody tr').nth(7).locator('text=Valider l\u2019étape à la main').click()
+    pa.attendre(postes[8], "document.getElementById('ex-scene').innerText.includes('validé le boîtier pour ton groupe')", quoi='R26 : boîtier validé à la main')
+    t8 = texte(postes[8]) + postes[8].inner_text('#ex-classe')
+    ok('Ta clé est la bonne' not in t8 and 'montre comment' not in t8 and 'la clé n\u2019a pas été entrée sur ce poste' in t8, 'boîtier validé à la main : le groupe lit l\u2019état vrai (R26)')
+    pa.capture(postes[8], 'boitier-valide-a-la-main', plein=False)
     cle = format(table['cle_finale'], 'b')
-    for g in actifs:
+    for g in actifs[:-1]:
         jouer_cle(pa, postes[g], cle)
     pa.attendre(postes[1], "document.getElementById('ex-scene').innerText.includes('Désamorcée')", quoi='finale à 8 (7 actifs)')
     pa.attendre(postes[6], "!!document.getElementById('ex-scene') && document.getElementById('ex-scene').innerText.includes('Désamorcée')", quoi='le groupe retiré voit aussi la fin (suite 3)')
@@ -888,6 +904,9 @@ def scenario_C(pw, srv, args):
     codes, secours = codes_enseignant(ens)
     ok(len(codes) == 9 and not secours and 'se calculent à partir du code' in ens.inner_text('details'), 'sans réseau : une seule liste de codes, et sa limite dite')
     ens.click('text=Lancer la partie')
+    pa.pause(ens, 300)
+    te = ens.inner_text('#ens')
+    ok('Déclencher la bascule' not in te and 'bascule faite' not in te and 'chaque poste bascule seul' in te, 'sans réseau : l\u2019écran ne promet pas une bascule qu\u2019il ne peut pas faire (R26)')
     postes = {}
     for g in (1, 2):
         p = pa.contexte(f'p{g}', largeur=768, hauteur=1024)

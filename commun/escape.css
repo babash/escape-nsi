@@ -20,8 +20,9 @@
 .ex-deregle .td { animation: ex-tremble .28s steps(2) infinite; }
 .ex-deregle .td-q, .ex-deregle .td-objectifs { animation: ex-scintille .5s steps(3) infinite; filter: hue-rotate(140deg) saturate(2.5); }
 .ex-deregle .td-bandeau h1 { font-family: var(--td-signal); }
-.ex-voile { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--td-fond) 88%, transparent); overflow: auto; }
-.ex-bascule { width: min(44rem, 100%); padding: 18px 20px 20px; border: 1.4px solid var(--td-trait-fort); background: var(--td-panneau); box-shadow: 6px 6px 0 var(--td-vert), -3px -3px 0 var(--td-neon-2); }
+.ex-voile { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-start; justify-content: center; padding: 16px; background: color-mix(in srgb, var(--td-fond) 88%, transparent); overflow: auto; }
+/* margin: auto centre la carte quand elle tient, et la laisse commencer en haut (lisible, défilable) sur un petit écran */
+.ex-bascule { margin: auto; width: min(44rem, 100%); padding: 18px 20px 20px; border: 1.4px solid var(--td-trait-fort); background: var(--td-panneau); box-shadow: 6px 6px 0 var(--td-vert), -3px -3px 0 var(--td-neon-2); }
 .ex-bascule h2 { margin: 0 0 10px; }
 .ex-bascule .ap-bt { margin-top: 14px; }
 .ex-invisible { margin: 8px 0 0; color: var(--td-panneau); font-size: .9rem; user-select: text; }
