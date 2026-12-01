@@ -75,7 +75,7 @@
 .ex-champ { max-width: 28rem; }
 .ex-deux { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); max-width: 30rem; }
 .ex-retour:empty { display: none; }
-.ex-retour p { margin: 0; }
+.ex-retour p, .ex-scene .ap-message p { margin: 0; }
 .ex-retour.encore { border-left: 4px solid var(--td-encore); background: var(--td-encore-fond); padding: 8px 12px; }
 .ex-aide-cadre { border: 1.4px dashed var(--td-trait); padding: 10px 14px; }
 .ex-aide-cadre .ap-sous { font-size: 1rem; }

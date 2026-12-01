@@ -10,21 +10,22 @@
   /* ── Le margouillat (celui qui se cache dans les TD du site), d'une couleur donnée ── */
   // couleur : une chaîne CSS ; elle est posée en style, pour se lire dans l'inspecteur (rgb(…)).
   D.margouillat = function (couleur, titre, o) {
+    const encre = o && o.signature ? 'currentColor' : '#121016';   // la signature suit le thème ; le verrou est sur fond blanc
     const s = document.createElementNS(NS, 'svg');
     s.setAttribute('viewBox', '-28.5 -9.5 47 19');
     s.setAttribute('role', 'img');
     s.setAttribute('aria-label', titre || 'Un petit margouillat vert');
     s.setAttribute('class', 'ex-marg');
     const t = (d, attrs) => { const p = document.createElementNS(NS, d.startsWith('c:') ? 'circle' : 'path'); if (d.startsWith('c:')) { const [cx, cy, r] = d.slice(2).split(',').map(Number); p.setAttribute('cx', cx); p.setAttribute('cy', cy); p.setAttribute('r', r); } else p.setAttribute('d', d); for (const [k, v] of Object.entries(attrs)) p.setAttribute(k, v); s.appendChild(p); return p; };
-    const trait = { fill: 'none', stroke: '#121016', 'stroke-width': '1.3', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+    const trait = { fill: 'none', stroke: encre, 'stroke-width': '1.3', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
     t('M6 -2L8 -6L11 -7', trait); t('M6 2L8 6L11 7', trait); t('M-3 -2L-6 -6L-3 -8.5', trait); t('M-3 2L-6 6L-3 8.5', trait);
-    t('M-6 0C-12 .5 -16 4 -21 3.6', { fill: 'none', stroke: '#121016', 'stroke-width': '2.2', 'stroke-linecap': 'round' });
+    t('M-6 0C-12 .5 -16 4 -21 3.6', { fill: 'none', stroke: encre, 'stroke-width': '2.2', 'stroke-linecap': 'round' });
     const queue = t('M-6 0C-12 .5 -16 4 -21 3.6', { fill: 'none', 'stroke-width': '1', 'stroke-linecap': 'round', class: 'ex-marg-queue' });
-    const corps = t('M-7 0C-5 -3.4 4 -3.4 8 -2C11 -3.2 15.5 -2.4 17 0C15.5 2.4 11 3.2 8 2C4 3.4 -5 3.4 -7 0Z', { stroke: '#121016', 'stroke-width': '.8', class: 'ex-marg-corps' });
+    const corps = t('M-7 0C-5 -3.4 4 -3.4 8 -2C11 -3.2 15.5 -2.4 17 0C15.5 2.4 11 3.2 8 2C4 3.4 -5 3.4 -7 0Z', { stroke: encre, 'stroke-width': '.8', class: 'ex-marg-corps' });
     // la couleur du verrou est posée en style (elle se lit dans l'inspecteur : rgb(…)) ; la signature, en attribut
     if (o && o.signature) { corps.setAttribute('fill', couleur); queue.setAttribute('stroke', couleur); }
     else { corps.style.fill = couleur; queue.style.stroke = couleur; }
-    t('c:13.4,-1.3,.7', { fill: '#121016' }); t('c:13.4,1.3,.7', { fill: '#121016' });
+    t('c:13.4,-1.3,.7', { fill: encre }); t('c:13.4,1.3,.7', { fill: encre });
     return s;
   };
 
@@ -101,6 +102,7 @@
     const t = options.taille || 16, s = document.createElementNS(NS, 'svg');
     s.setAttribute('viewBox', '0 0 ' + (16 * t) + ' ' + (lignes.length * t));
     s.setAttribute('class', 'ex-fresque-svg');
+    s.setAttribute('shape-rendering', 'crispEdges');
     s.setAttribute('role', 'img');
     s.setAttribute('aria-label', options.titre || 'Une image de 16 pixels de large');
     let h = '<rect width="100%" height="100%" fill="#FFFFFF"/>';

@@ -330,7 +330,11 @@
         lignes.push(el('p', {}, fini.length ? 'Ce verrou est déjà ouvert pour ' + liste(fini, 'le groupe', 'les groupes') + '. Bloqué·e' + NB + '? Va leur demander comment ils ont fait (pas la réponse : la méthode).' : 'Aucun groupe n’a encore ouvert ce verrou.'));
       } else if (cherchent.length) {
         lignes.push(el('p', {}, 'Cherchent encore ce verrou : ' + liste(cherchent, 'le groupe', 'les groupes') + '. Va les aider : sans donner la réponse, montre comment.'));
-      } else lignes.push(el('p', {}, 'Tous les groupes ont passé ce verrou.'));
+      } else {
+        const orph = DEF.etapes[s].type === 'classe' ? P.orphelins(s) : [];
+        lignes.push(el('p', {}, orph.length ? 'Il reste des morceaux sans groupe (' + liste(orph, 'groupe', 'groupes') + ' retiré' + (orph.length > 1 ? 's' : '') + ') : un groupe qui a fini peut les prendre.'
+          : DEF.etapes[s].type === 'classe' && !P.ouvert(s) ? 'Tous les groupes ont rendu leur morceau.' : 'Tous les groupes ont passé ce verrou.'));
+      }
     } else if (P.sansReseau()) {
       lignes.push(el('p', {}, P.mode === 'sans' ? 'Partie sans réseau entre les postes : ton enseignant·e valide les morceaux à la main et donne les codes de passage.' : 'Pas de lien avec l’écran de ton enseignant·e : on continue sans réseau. Ton enseignant·e valide à la main et donne des codes de passage.'));
     } else lignes.push(el('p', {}, P.hoteVu ? 'En direct avec l’écran de ton enseignant·e.' : 'Connexion à l’écran de ton enseignant·e…'));
@@ -626,7 +630,7 @@
   function fresqueOuverte(z) {
     const mes = M.fresque.map(f => f.k);
     z.append(msg('La fresque est complète. Toutes les bandes, de tous les groupes.'));
-    z.append(el('figure', { class: 'ex-fresque' }, D.grille(DON.fresque, { taille: 20, grille: false, titre: 'La fresque assemblée. On y lit : 41 = A, et 42 = B.', marquees: mes }), el('figcaption', { class: 'ap-petit' }, 'En pointillés : la bande de ton groupe.')));
+    z.append(el('figure', { class: 'ex-fresque' }, D.grille(DON.fresque, { taille: 20, grille: false, titre: 'La fresque assemblée. On y lit : 41 = A, et 42 = B.' }), el('figcaption', { class: 'ap-petit' }, 'Ta bande : ' + (mes.length > 1 ? 'lignes ' + (mes[0] + 1) + ' à ' + (mes[mes.length - 1] + 1) : 'ligne ' + (mes[0] + 1)) + '.')));
     z.append(msg('Une clé de lecture. Garde-la : le verrou suivant en aura besoin.'), suivant(3));
   }
   function delugeOuvert(z) {
