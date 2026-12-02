@@ -240,14 +240,14 @@ def r29(table, quoi):
                 m = re.fullmatch(r'#([0-9A-F]{6})', tok)
                 if m:
                     r_, v_, b_ = (int(m.group(1)[i:i + 2], 16) for i in (0, 2, 4))
-                    if (r_ <= 60 and r_ != 9) or 90 <= v_ <= 140 or 20 <= b_ <= 90:
+                    if r_ in CALC.ROUGES or v_ in CALC.VERTS or b_ in CALC.BLEUS:
                         fautes.append(f'couleur : {tok} a une composante possible')
         for tok in re.findall(r'\b([0-9A-F]{2}) donne', t):
             if tok in octets:
                 fautes.append(f'{n["ou"]} : l\u2019octet {tok} (retour) est celui d\u2019un morceau')
         if n['ou'] == 'La couleur':
             for a, b in re.findall(r'(\d+) → (0\d)', t) + re.findall(r'(\d+) = [^→]*→ (\w\w)', t):
-                if (int(a) <= 60 and int(a) != 9) or 90 <= int(a) <= 140 or 20 <= int(a) <= 90:
+                if int(a) in set(CALC.ROUGES) | set(CALC.VERTS) | set(CALC.BLEUS):
                     fautes.append(f'couleur : la composante {a} est possible')
         if n['ou'] == 'Les mains':
             for x in re.findall(r'(?<![\d])(\d{1,2})(?![\d])', t_sans):
@@ -264,6 +264,36 @@ def r29(table, quoi):
             nums = {int(x) for x in re.findall(r'(?<![\w])(\d+)(?![\w])', hors_code)}   # « B7 » est un nom, pas le nombre 7
             if nums & (mains | {table['cle_finale']}):
                 fautes.append(f'boîtier : {sorted(nums & (mains | {table["cle_finale"]}))}')
+    # entre verrous (Gardien T243) : chaque nombre d'un indice, d'un retour, d'un coup de pouce ou d'une légende, comparé à
+    # TOUTES les réponses numériques de la partie. Seules exceptions, écrites : les constantes de la règle (puissances de 2
+    # jusqu'à 256, les bits 0 et 1, 1 000, 1 024, « n bits », « n doigts »), les chiffres d'une décomposition en base 16 (« q × 16 + r »,
+    # « F vaut 15 »), « indice n sur 3 », et la fresque assemblée « 41 = A, 42 = B ».
+    tous = CALC.nombres_partie(table['code'], table['groupes'])
+    constantes = {0, 1, 2, 4, 8, 16, 32, 64, 128, 256, 1000, 1024}   # 0 et 1 : les valeurs d'un bit
+    sans_code = {}
+    for x in CORPUS:
+        t0 = x['texte']
+        for c in sorted(x['codes'], key=len, reverse=True):
+            t0 = t0.replace(c, ' ')
+        sans_code[(x['ou'], x['texte'])] = t0
+    for n in sans_code:
+        t = sans_code[n].replace('\u202f', '').replace('\u00a0', ' ').replace('\u2212', '-')
+        t = re.sub(r'(\d) (\d{3})\b', r'\1\2', t)
+        t = re.sub(r'41 = A, 42 = B\. Et 43 ?\?', '', t)
+        t = re.sub(r'= \d+ × 16 \+ \d+', '=', t)
+        t = re.sub(r'[A-F] vaut \d+', '', t)
+        t = re.sub(r'indice \d+ sur \d+', '', t, flags=re.I)
+        t = re.sub(r'\b[0-9A-F] →', '', t)          # un chiffre hexadécimal et son paquet de 4 bits (« 9 → 1001 »)
+        t = re.sub(r'\b\d+ (bits?|doigts?)\b', '', t)
+        # les comptes d'un retour sur l'essai du groupe lui-même (lignes, pixels, cases) et la plage « de 0 à 255 »
+        t = re.sub(r'ligne \d+|\d+ pixels?|\d+ cases?|Parmi elles, \d+|de 0 à 255', '', t)
+        t = re.sub(r'\b[0-9A-F]*[A-F][0-9A-F]*\b|\b[01]{4,}\b|#[0-9A-F]{6}|\b[0-9A-F]{2}(?= [0-9A-F]{2}\b)|(?<=[0-9A-F]{2} )[0-9A-F]{2}\b', '', t)
+        for x in re.findall(r'-?\d+(?:,\d+)?', t):
+            v = float(x.replace(',', '.'))
+            v = int(v) if v == int(v) else v
+            if v not in constantes and v in tous:
+                fautes.append(f'{n[0]} : le nombre {x} est une réponse de la partie')
+                print('     R29, texte :', repr(t[:300]))  # pour relire la phrase en cause
     ok(not fautes, f'R29 ({quoi}) : {len(vus)} textes affichés lus octet par octet, composante par composante : aucun n\u2019est la réponse d\u2019un groupe {sorted(set(fautes))[:4] or ""}')
 
 
@@ -540,7 +570,12 @@ def scenario_R(pw, srv, args):
     couper('ens')
     sans_phrase_interdite(ens, ['écran coupé, moins de 30 s'], 'R2, écran seul coupé, moins de 30 s', '#ens')
     sans_phrase_interdite(postes[1], ['direct'], 'R2, poste encore relié, moins de 30 s')
+    # le poste 2 est rechargé pendant la coupure : il n'a jamais reçu d'état depuis son arrivée (Gardien T243, P2)
+    postes[2].reload()
+    pa.attendre(postes[2], "!!document.getElementById('ex-scene')", quoi='R2 : poste 2 rechargé pendant la coupure')
     pa.pause(ens, 31500)
+    ok('sans réseau' in postes[2].inner_text('#ex-mode').lower() and 'Temps : écran de l\u2019enseignant·e' in postes[2].inner_text('#ex-chrono'), 'R2 : un poste rechargé pendant la coupure passe aussi en « sans réseau » au bout de 30 s (silence compté depuis son arrivée)')
+    sans_phrase_interdite(postes[2], ['coupure'], 'R2, poste rechargé pendant la coupure, plus de 30 s')
     ok('Temps : écran de l\u2019enseignant·e' in postes[1].inner_text('#ex-chrono') and 'sans réseau' in postes[1].inner_text('#ex-mode').lower(), 'R2 : sans nouvelles de l\u2019écran depuis 30 s, le poste passe en « sans réseau » (P2)')
     sans_phrase_interdite(postes[1], ['coupure'], 'R2, poste sans nouvelles depuis 30 s')
     ok('les postes sans nouvelles de cet écran ne l\u2019affichent pas' in ens.inner_text('#ens'), 'R2 : après 30 s, l\u2019écran le dit (F4)')
@@ -548,6 +583,7 @@ def scenario_R(pw, srv, args):
     pa.capture(postes[1], 'R2-poste-sans-nouvelles', plein=False)
     retablir('ens')
     pa.attendre(postes[1], "document.getElementById('ex-mode').textContent.includes('En direct')", quoi='R2 : l\u2019état revient, le poste repasse en direct')
+    pa.attendre(postes[2], "document.getElementById('ex-mode').textContent.includes('En direct')", quoi='R2 : le poste rechargé repasse en direct')
     sans_phrase_interdite(postes[1], ['lien retrouvé'], 'R2, lien retrouvé, poste 1')
     # R3 : un seul poste perd le lien
     couper('p2')
@@ -557,6 +593,25 @@ def scenario_R(pw, srv, args):
     retablir('p2')
     pa.attendre(postes[2], "document.getElementById('ex-mode').textContent.includes('En direct')", quoi='R3 : le poste 2 repasse en direct')
     sans_phrase_interdite(postes[2], ['lien retrouvé'], 'R3, lien retrouvé, poste 2')
+    pa.fermer()
+    # R4 : l'écran de l'enseignant·e n'a jamais eu de lien ; un poste arrive (son propre lien tient) : 30 s, puis « sans réseau »
+    pa = Partie(pw, srv, args, 'R4')
+    ens = pa.contexte('ens')
+    ens.goto(BASE + 'binaire/enseignant.html')
+    ens.select_option('#r-groupes', '2')
+    ens.evaluate('window.__relaisCoupe = true')
+    ens.click('.ex-preparer button[type=submit]')
+    pa.attendre(ens, "!!document.querySelector('.ap-code-seance')")
+    code = ens.inner_text('.ap-code-seance').strip()
+    p = pa.contexte('p1')
+    p.goto(BASE + f'binaire/?s={code}&g=1')
+    pa.attendre(p, "!!document.getElementById('q1')")
+    pa.pause(p, 31500)
+    jouer_td(pa, p, valeurs(code.split('-')[0], 2, 1))
+    pa.attendre(p, "!!document.querySelector('.ex-bascule .ap-bt:not([hidden])')", 20, 'R4 : le poste bascule seul, son TD fini')
+    ouvrir_dossier(pa, p)
+    ok('sans réseau' in p.inner_text('#ex-mode').lower() and 'Temps : écran de l\u2019enseignant·e' in p.inner_text('#ex-chrono'), 'R4 : écran jamais relié : le poste arrivé passe en « sans réseau » au bout de 30 s')
+    sans_phrase_interdite(p, ['lien perdu'], 'R4, poste, écran jamais relié')
     pa.fermer()
 
 
@@ -714,7 +769,7 @@ def scenario_A(pw, srv, args):
     p1.fill('#rep-couleur', '#' + sans_zero); soumettre(pa, p1)
     ok('zéro devant' in texte(p1), 'verrou 1 : cinq chiffres → « un zéro devant » (I6)')
     ok(indices_ouverts(pa, p1) == 3 and p1.is_hidden('.ex-bt-indice'), 'verrou 1 : trois essais faux, trois indices, puis plus rien')
-    ok('Si l\u2019inspecteur ne s\u2019ouvre pas' in p1.inner_text('.ex-aide') and '#FAA009' in p1.inner_text('.ex-aide'), 'verrou 1 : l\u2019indice 2 donne un second chemin ; l\u2019exemple est celui de calculer.py')
+    ok('Si l\u2019inspecteur ne s\u2019ouvre pas' in p1.inner_text('.ex-aide') and '#' + ''.join(f'{x:02X}' for x in CALC.exemples_partie(lettres, G)['couleur']) in p1.inner_text('.ex-aide'), 'verrou 1 : l\u2019indice 2 donne un second chemin ; l\u2019exemple est celui de calculer.py')
     sans_reponse_de_la_partie(p1, table, 'verrou 1')
     pa.capture(p1, 'verrou1-indices')
     jouer_couleur(pa, p1, v1)
@@ -732,7 +787,7 @@ def scenario_A(pw, srv, args):
     ok('en binaire' in texte(p1), 'verrou 2 : la bonne réponse en binaire → « en binaire » (I6, R27)')
     p1.fill('#rep-mains', '40'); soumettre(pa, p1)
     ok(indices_ouverts(pa, p1) == 3, 'verrou 2 : trois essais faux, trois indices')
-    ok('= 11.' in p1.inner_text('.ex-aide'), 'verrou 2 : l\u2019exemple est 11 (jamais une réponse : B1)')
+    ok('= 13.' in p1.inner_text('.ex-aide'), 'verrou 2 : l\u2019exemple est 13 (jamais une réponse : B1)')
     sans_reponse_de_la_partie(p1, table, 'verrou 2')
     pa.capture(p1, 'verrou2-indices')
     jouer_mains(pa, p1, v1)
@@ -853,7 +908,7 @@ def scenario_A(pw, srv, args):
             ok('Il manque' not in r and 'trop' in r, f'verrou 6 : le nombre {texte_h} (hexadécimal) lu comme un décimal → « {r[:60]}… »')
             break
     indices_ouverts(pa, p1)
-    ok('= 129 =' in p1.inner_text('.ex-aide'), 'verrou 6 : l\u2019exemple (129) n\u2019est jamais une clé')
+    ok('= 124 =' in p1.inner_text('.ex-aide'), 'verrou 6 : l\u2019exemple (124) n\u2019est jamais une clé')
     sans_reponse_de_la_partie(p1, table, 'verrou 6')
     pa.capture(p1, 'verrou6-indices')
     jouer_cle(pa, p1, format(cle, 'b'))

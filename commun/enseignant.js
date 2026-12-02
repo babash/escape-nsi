@@ -119,6 +119,8 @@
     function dessiner() {
       if (!partie) return;
       const st = partie.st, G = partie.G, code = E.ecrireCode(partie.lettres, G);
+      // ce que les postes ont vu quand cet écran était relié : un verrou ouvert, la partie finie (pas de code à redonner)
+      if (relie()) { st.vu = (st.vu || '0'.repeat(n)).split('').map((c, k) => c === '1' || bit(st.ouv, k) ? '1' : '0').join(''); if (st.fini) st.finVu = 1; }
       const url = opt.lienPoste(code, reglages.mode);
       const enDirect = reglages.mode !== 'sans';
       const etatLien = reglages.mode === 'sans' ? 'Sans réseau entre les postes : tu valides les étapes à la main (reçus dictés par les groupes) et tu donnes les codes de passage.'
@@ -169,6 +171,7 @@
           // P1 : non relié, l'écran ne dit que ce qu'il a compté (quelle qu'en soit l'origine) ; P3 : « ouvert » ne se dit pas
           const comptes = actifs.filter(g => bit(st.m[g - 1], s)), plein = !st.cov[s].includes('0');
           const porte = def.portes.find(p => p.ouvre && p.etape === s);
+          if (bit(st.vu, s)) return el('li', {}, el('b', {}, etapeNom(s) + ' : '), 'ouvert sur les postes avant la coupure.');
           if (plein) return el('li', {}, el('b', {}, etapeNom(s) + ' : '), 'tous les morceaux sont comptés par cet écran' + (projete || !porte ? '.' : ' : donne le code « ' + porte.nom + ' ».'));
           const pas = actifs.filter(g => !bit(st.m[g - 1], s));
           return el('li', {}, el('b', {}, etapeNom(s) + ' : '), comptes.length + ' morceau' + (comptes.length > 1 ? 'x' : '') + ' compté' + (comptes.length > 1 ? 's' : '') + ' par cet écran sur ' + actifs.length + orph,
@@ -183,7 +186,7 @@
       const attendent = st.fini ? [] : def.etapes.map((et, s) => et.type === 'classe' && !bit(st.ouv, s) && (relie() || st.cov[s].includes('0')) && actifs.some(g => bit(st.m[g - 1], s) || (relie() && st.e[g - 1] > s)) ? et : null).filter(Boolean);
       const classe = el('section', { class: 'ap-carte' }, el('h2', { class: 'ap-sous' }, 'La classe'), el('ul', { class: 'ex-liste' }, ...lignesClasse),
         projete && attendent.length ? el('p', { class: 'ap-petit' }, attendent.map(et => 'Verrou ' + et.verrou).join(', ') + ' : attend' + (attendent.length > 1 ? 'ent' : '') + ' encore des morceaux. Les groupes qui ont fini peuvent aider les autres.') : '',
-        st.fini ? el('p', { class: 'ap-message' }, el('b', {}, 'Désamorcée. '), 'Toute la classe a trouvé la clé.' + (!relie() && !projete ? ' Cet écran ne peut pas le dire aux postes : donne aux groupes le code de passage « La fin ».' : '')) : '');
+        st.fini ? el('p', { class: 'ap-message' }, el('b', {}, 'Désamorcée. '), 'Toute la classe a trouvé la clé.' + (!relie() && !projete && !st.finVu ? ' Cet écran ne peut pas le dire aux postes : donne aux groupes le code de passage « La fin ».' : '')) : '');
 
       // les groupes, par numéro (aucun classement, aucun temps)
       const lignes = [];

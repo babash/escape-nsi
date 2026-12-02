@@ -105,7 +105,7 @@
       { n: 3, consigne: 'La connexion du CDI débite ' + v.td3.debit + NBSP + 'Mbit/s. En combien de secondes télécharge-t-on un fichier de ' + v.td3.taille + NBSP + 'Mo' + NB + '?', etiquette: 'En secondes :',
         juge(x) { const t = V().td3; if (x === t.taille * 8 / t.debit) return true;
           return diag(x, [{ val: t.taille / t.debit, msg: 'Le débit compte des bits, la taille des octets : écris d’abord la taille en Mbit.' }, { val: t.taille * 8, msg: 'C’est la taille en mégabits. Combien de secondes, à ' + t.debit + ' Mbit par seconde' + NB + '?' }]); },
-        aides: ['Le débit dit combien de mégabits passent en une seconde. Écris d’abord la taille du fichier en mégabits.', 'Exemple, sur un autre fichier : 2,5' + NBSP + 'Mo à 10' + NBSP + 'Mbit/s. 2,5' + NBSP + 'Mo = 20' + NBSP + 'Mbit ; 20 ÷ 10 = 2 secondes.'] },
+        aides: ['Le débit dit combien de mégabits passent en une seconde. Écris d’abord la taille du fichier en mégabits.', 'Exemple, sur un autre fichier : 2,5' + NBSP + 'Mo à 20' + NBSP + 'Mbit/s. 2,5' + NBSP + 'Mo = 20' + NBSP + 'Mbit ; 20 ÷ 20 = 1 seconde.'] },
     ];
     const zone = $('td-questions'); zone.replaceChildren();
     for (const d of q) zone.append(questionTD(d));
@@ -448,6 +448,13 @@
   }
 
   /* ── Verrou 1 : la couleur ── */
+  function exempleCouleur() {
+    const c = E.lireCode(P.code), rgb = J.exemples(c.lettres, c.groupes).couleur;
+    const hx = (x) => x.toString(16).toUpperCase().padStart(2, '0');
+    const lettre = (h) => /[A-F]/.test(h) ? ' (' + h + ' vaut ' + parseInt(h, 16) + ')' : '';
+    const etapes = rgb.map(x => x + ' = ' + Math.floor(x / 16) + ' × 16 + ' + (x % 16) + ' → <code>' + hx(x) + '</code>' + [...new Set(hx(x).split(''))].map(lettre).join(''));
+    return 'Un exemple, sur une autre couleur : <code>rgb(' + rgb.join(', ') + ')</code>. ' + etapes.join('. ') + ' : deux chiffres, avec un zéro devant. Le mot de passe serait <code>#' + rgb.map(hx).join('') + '</code>.';
+  }
   function couleur(z) {
     const [r, g, b] = V().couleur.rgb;    // la donnée du verrou (elle est dans le style du dessin, c'est l'énigme)
     const photo = el('figure', { class: 'ex-photo ex-photo-marg' });
@@ -464,7 +471,8 @@
         'À l’œil, on ne lit pas une couleur exacte : il existe des milliers de verts. Le navigateur, lui, connaît le sien. Sous le margouillat, une phrase dit où chercher.',
         'Clic droit sur le margouillat, puis «' + NBSP + 'Inspecter' + NBSP + '» (ou la touche F12). Dans le panneau qui s’ouvre, les styles montrent <code>fill: rgb(…)</code> : rouge, vert, bleu, chacun de 0 à 255, en décimal. Si l’inspecteur ne s’ouvre pas sur ton ordinateur : sélectionne tout le cadre du margouillat à la souris (ou Ctrl + A), un texte caché apparaît.',
         // l'exemple : chaque composante est hors des plages tirées (rouge 0 à 60, vert 90 à 140, bleu 20 à 90) : R25
-        'Un exemple, sur une autre couleur : <code>rgb(250, 160, 9)</code>. 250 = 15 × 16 + 10 → <code>FA</code> (F vaut 15, A vaut 10). 160 = 10 × 16 + 0 → <code>A0</code>. 9 = 0 × 16 + 9 → <code>09</code> : deux chiffres, avec un zéro devant. Le mot de passe serait <code>#FAA009</code>.',
+        // l'exemple est choisi pour la partie (J.exemples) : aucun de ses nombres n'est une réponse numérique de la partie (R25)
+        () => exempleCouleur(),
       ],
       juger() {
         const brut = $('rep-couleur').value; if (!normaliser(brut)) return 'vide';
@@ -478,7 +486,7 @@
           const noms = ['rouge', 'vert', 'bleu'];
           return noms.map((n, i) => n.charAt(0).toUpperCase() + n.slice(1) + ' : ' + (s.slice(2 * i, 2 * i + 2) === attendu.slice(2 * i, 2 * i + 2) ? 'juste' : 'pas encore')).join(' · ') + '.';
         }
-        if (/^[0-9A-F]{3,5}$/.test(s)) return 'Il faut six chiffres : deux pour le rouge, deux pour le vert, deux pour le bleu. Une couleur plus petite que 16 s’écrit avec un zéro devant (9 → 09).';
+        if (/^[0-9A-F]{3,5}$/.test(s)) return 'Il faut six chiffres : deux pour le rouge, deux pour le vert, deux pour le bleu. Une couleur plus petite que 16 s’écrit avec un zéro devant (13 → 0D).';
         return 'Le mot de passe : # suivi de 6 chiffres hexadécimaux (0 à 9, A à F).';
       },
       reussi() { (J_().ok = J_().ok || {})[1] = 1; P.sauver(); afficher(); },
@@ -503,7 +511,7 @@
         'Sur la photo légendée ' + e2 + ', compte les doigts levés : il n’y en a pas ' + e2 + '. Chaque doigt ne vaut donc pas 1.',
         'Un doigt levé = 1, un doigt baissé = 0 : une main, c’est 5 bits. Sur la photo légendée 1, seul le pouce est levé : il vaut 1. Les autres doigts valent 2, 4, 8 et 16, de l’index à l’auriculaire.',
         // 11 n'est jamais la réponse d'un groupe (J.MAIN_EXEMPLE, exclu du tirage) : R25
-        'Un exemple, sur une autre main. De gauche à droite (de l’auriculaire au pouce) : baissé, levé, baissé, levé, levé. En binaire : <code>01011</code> = 8 + 2 + 1 = ' + J.MAIN_EXEMPLE + '.',
+        'Un exemple, sur une autre main. De gauche à droite (de l’auriculaire au pouce) : baissé, levé, levé, baissé, levé. En binaire : <code>01101</code> = 8 + 4 + 1 = ' + J.MAIN_EXEMPLE + '.',
       ],
       juger() {
         const brut = $('rep-mains').value; if (!normaliser(brut)) return 'vide';
@@ -659,7 +667,8 @@
       aides: [
         'Un octet = 8 bits, de poids 128, 64, 32, 16, 8, 4, 2, 1. Et le message du déluge commence par un mot : «' + NBSP + 'SIGNÉS' + NBSP + '».',
         'Un octet signé s’écrit en complément à deux : si son premier bit vaut 1, le nombre est négatif. On lit l’octet sans signe, puis on retire 256. Si son premier bit vaut 0, il est positif : on le lit tel quel.',
-        'Deux exemples, sur d’autres octets. <code>11111011</code>, signé : sans signe 251, puis 251 − 256 = −5. <code>00101010</code>, signé : premier bit 0, il est positif : 42.',
+        () => { const c = E.lireCode(P.code), x = J.exemples(c.lettres, c.groupes).negatif, u = x + 256;
+          return 'Deux exemples, sur d’autres octets. <code>' + u.toString(2) + '</code>, signé : sans signe ' + u + ', puis ' + u + ' − 256 = −' + (-x) + '. <code>00101010</code>, signé : premier bit 0, il est positif : 42.'; },
       ],
       juger() {
         if (octets.every(({ k }) => !normaliser(etat[k]))) return 'vide';
@@ -740,12 +749,12 @@
         'Une position GPS : deux nombres, en degrés, avec des chiffres après la virgule. Lequel des quatre octets donne les degrés' + NB + '?',
         'Relis le message du déluge : le premier octet donne les degrés, avec le signe du nombre ; chacun des trois autres donne deux décimales, dans l’ordre. Un nombre négatif a toutes ses parties négatives : le signe ne s’écrit qu’une fois, devant.',
         // des octets qui ne sont aucun des huit de la position : R25
-        'Un exemple, sur d’autres octets : −7 | −21 | −5 | −99 → −7,210599 (5 s’écrit 05 : deux chiffres).',
+        'Un exemple, sur d’autres octets : −17 | −21 | −36 | −99 → −17,213699.',
       ],
       async juger() {
         const a = lire($('rep-lat').value), b = lire($('rep-lon').value);
         if (!normaliser($('rep-lat').value) && !normaliser($('rep-lon').value)) return 'vide';
-        if (!a || !b) return 'Écris deux nombres, avec une virgule ou un point (comme −7,210599), le signe une seule fois, devant.';
+        if (!a || !b) return 'Écris deux nombres, avec une virgule ou un point (comme −17,213699), le signe une seule fois, devant.';
         if (await ouvrirCoffre(a, b)) return true;
         const f = (x) => Number(x).toFixed(6);
         if ((a.split('.')[1] || '').length !== 6 || (b.split('.')[1] || '').length !== 6) return 'Six chiffres après la virgule : deux par octet.';
@@ -796,7 +805,7 @@
         'Chaque groupe a un nombre dans son carnet, écrit à sa façon. Réunissez-les tous : au tableau, par exemple.',
         'Le nom de la salle s’écrit en octets avec la table ASCII, comme au déluge. Ensuite : tout dans la même base, puis l’addition, posée en binaire avec ses retenues (1 + 1 = <code>10</code>).',
         // une salle, des nombres et une clé qui ne sont ceux d'aucune partie : 3 et 5 ne sont jamais une main, 129 jamais une clé (R25)
-        'Un exemple, avec une autre salle et deux groupes. «' + NBSP + 'B7' + NBSP + '» = <code>42</code> et <code>37</code> (hexadécimal) = 66 et 55. Nombres gardés : <code>03</code> (hexadécimal) = 3 et <code>00101</code> (binaire) = 5. Somme : 66 + 55 + 3 + 5 = 129 = <code>10000001</code>.',
+        'Un exemple, avec une autre salle et deux groupes. «' + NBSP + 'B7' + NBSP + '» = <code>42</code> et <code>37</code> (hexadécimal) = 66 et 55. Nombres gardés : <code>02</code> (hexadécimal) = 2 et <code>00001</code> (binaire) = 1. Somme : 66 + 55 + 2 + 1 = 124 = <code>1111100</code>.',
       ],
       juger() {
         let brut = normaliser($('rep-cle').value); if (!brut) return 'vide';

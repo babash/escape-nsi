@@ -37,7 +37,7 @@
       const c = E.lireCode(code);
       if (!c || !(g >= 1 && g <= c.groupes)) return false;
       if (P.lien) P.lien.fermer();
-      Object.assign(P, { code: c.code, lettres: c.lettres, G: c.groupes, g, classe: null, hoteVu: false });
+      Object.assign(P, { code: c.code, lettres: c.lettres, G: c.groupes, g, classe: null, hoteVu: false, recuA: 0, arrivee: Date.now() });
       P.local = E.memoire.lire(cleLocale());
       if (!P.local || P.local.v !== 1 || P.local.rendus.length !== n) P.local = neuf();
       E.memoire.ecrire(def.id + ':dernier', { code: c.code, g }, 12);
@@ -64,7 +64,9 @@
     // P2 : un poste sans nouvelles de l'écran de l'enseignant·e depuis 30 secondes (il diffuse l'état toutes les
     // 2 secondes) joue aussi « sans réseau », que le lien du poste tienne ou non ; un état reçu le remet en direct.
     E.SILENCE = 30e3;
-    P.silence = () => P.mode !== 'sans' && !!P.recuA && Date.now() - P.recuA > E.SILENCE;
+    // le silence se compte depuis le dernier état reçu, ou, si aucun n'a été reçu, depuis l'arrivée du poste (rechargé,
+    // repris sur un autre ordinateur, ou écran de l'enseignant·e jamais relié)
+    P.silence = () => P.mode !== 'sans' && Date.now() - (P.recuA || P.arrivee || Date.now()) > E.SILENCE;
     P.sansReseau = () => P.mode === 'sans' || P.connexion === 'erreur' || P.connexion === 'ferme' || P.silence();
     P.enDirect = () => !P.sansReseau() && P.connexion === 'connecte';
 

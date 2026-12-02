@@ -201,6 +201,19 @@
    "vraie": "P1"
   },
   {
+   "morceau": "ouvert sur les postes avant la coupure",
+   "etats": [
+    "coupure",
+    "écran coupé, moins de 30 s"
+   ],
+   "interdite": [
+    "direct",
+    "lien retrouvé",
+    "sans"
+   ],
+   "vraie": "le verrou a été ouvert quand cet écran était relié"
+  },
+  {
    "morceau": "ouvert pour la classe",
    "etats": [
     "direct",
@@ -966,7 +979,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 124,
+   "ligne": 126,
    "texte": "Sans réseau entre les postes : tu valides les étapes à la main (reçus dictés par les groupes) et tu donnes les codes de passage.",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -984,7 +997,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 125,
+   "ligne": 127,
    "texte": "Mode démo : la partie passe entre les onglets de ce navigateur.",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1003,7 +1016,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 126,
+   "ligne": 128,
    "texte": "En direct : les postes se relient à cet écran. Rien n’est enregistré en ligne.",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1022,7 +1035,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 127,
+   "ligne": 129,
    "texte": "Connexion au lien en direct…",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1037,7 +1050,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 127,
+   "ligne": 129,
    "texte": "Pas de lien en direct (réseau ou service injoignable) : un poste sans nouvelles de cet écran depuis 30 secondes passe en « sans réseau ». Tape les reçus que les groupes te dictent et donne les codes de passage.",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1056,7 +1069,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 133,
+   "ligne": 135,
    "texte": "Lien des postes :",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1068,7 +1081,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 134,
+   "ligne": 136,
    "texte": "Chaque groupe entre ce code et son numéro (1 à",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1080,7 +1093,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 134,
+   "ligne": 136,
    "texte": "). Garde cet écran pour toi au début : le jeu commence comme un TD ordinaire.",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1092,7 +1105,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 139,
+   "ligne": 141,
    "texte": "Lance quand les groupes ont commencé le faux TD : le chrono part tout de suite ; la bascule a lieu quand tous ont fini le TD (ou après",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1111,7 +1124,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 140,
+   "ligne": 142,
    "texte": "Le chrono de cet écran part tout de suite. Sans lien, chaque poste bascule seul : à la fin de son faux TD, ou",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1129,7 +1142,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 140,
+   "ligne": 142,
    "texte": "min après l’entrée de son groupe.",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1141,7 +1154,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 144,
+   "ligne": 146,
    "texte": "Déclencher la bascule maintenant",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1162,7 +1175,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 145,
+   "ligne": 147,
    "texte": "Cet écran n’atteint pas les postes : chaque poste bascule seul, à la fin de son faux TD, ou",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1181,7 +1194,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 145,
+   "ligne": 147,
    "texte": "min après l’entrée de son groupe.",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1193,7 +1206,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 146,
+   "ligne": 148,
    "texte": "+ 1 min",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1205,7 +1218,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 146,
+   "ligne": 148,
    "texte": "+ 5 min",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1217,7 +1230,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 146,
+   "ligne": 148,
    "texte": "− 1 min",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1229,7 +1242,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 149,
+   "ligne": 151,
    "texte": "Projeter (sans codes ni réglages)",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1241,7 +1254,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 152,
+   "ligne": 154,
    "texte": "Attention : un autre écran d’enseignant·e est ouvert sur cette partie (autre onglet ou autre ordinateur). Garde un seul écran.",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1253,7 +1266,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 159,
+   "ligne": 161,
    "texte": "cet écran ne le voit pas.",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1272,7 +1285,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 160,
+   "ligne": 162,
    "texte": "l’a fini ou passé",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1291,7 +1304,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 160,
+   "ligne": 162,
    "texte": "l’a fini",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1310,7 +1323,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 160,
+   "ligne": 162,
    "texte": "l’ont fini ou passé",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1329,7 +1342,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 160,
+   "ligne": 162,
    "texte": "l’ont fini",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1348,7 +1361,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 160,
+   "ligne": 162,
    "texte": "· bascule faite",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1368,7 +1381,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 163,
+   "ligne": 165,
    "texte": "· des morceaux sans groupe",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1380,7 +1393,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 163,
+   "ligne": 165,
    "texte": "· morceaux sans groupe :",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1392,7 +1405,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 166,
+   "ligne": 168,
    "texte": "ouvert pour la classe",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1411,7 +1424,25 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 172,
+   "ligne": 174,
+   "texte": "ouvert sur les postes avant la coupure.",
+   "ecran": "enseignant·e",
+   "depend_de_l_etat": true,
+   "morceau": "ouvert sur les postes avant la coupure",
+   "etats": [
+    "coupure",
+    "écran coupé, moins de 30 s"
+   ],
+   "interdite": [
+    "direct",
+    "lien retrouvé",
+    "sans"
+   ],
+   "vraie": "le verrou a été ouvert quand cet écran était relié"
+  },
+  {
+   "fichier": "commun/enseignant.js",
+   "ligne": 175,
    "texte": "tous les morceaux sont comptés par cet écran",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1430,7 +1461,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 172,
+   "ligne": 175,
    "texte": ": donne le code «",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1442,7 +1473,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 174,
+   "ligne": 177,
    "texte": "par cet écran sur",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1454,7 +1485,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 175,
+   "ligne": 178,
    "texte": "(pas encore comptés :",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1466,7 +1497,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 177,
+   "ligne": 180,
    "texte": "désamorcé par toute la classe",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1478,7 +1509,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 177,
+   "ligne": 180,
    "texte": "a la clé, comptée par cet écran",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1497,7 +1528,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 177,
+   "ligne": 180,
    "texte": "ont la clé, comptée par cet écran",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1516,7 +1547,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 178,
+   "ligne": 181,
    "texte": "cet écran ne le voit pas.",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1535,7 +1566,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 180,
+   "ligne": 183,
    "texte": "l’a ouvert",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1554,7 +1585,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 180,
+   "ligne": 183,
    "texte": "l’ont ouvert",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1573,7 +1604,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 185,
+   "ligne": 188,
    "texte": "encore des morceaux. Les groupes qui ont fini peuvent aider les autres.",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1585,7 +1616,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 186,
+   "ligne": 189,
    "texte": "Toute la classe a trouvé la clé.",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1597,7 +1628,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 186,
+   "ligne": 189,
    "texte": "Cet écran ne peut pas le dire aux postes : donne aux groupes le code de passage « La fin ».",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1616,7 +1647,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 195,
+   "ligne": 198,
    "texte": "clé comptée par cet écran",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1635,7 +1666,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 195,
+   "ligne": 198,
    "texte": "dernier morceau compté par cet écran :",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1654,7 +1685,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 195,
+   "ligne": 198,
    "texte": "cet écran ne le voit pas",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1673,7 +1704,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 196,
+   "ligne": 199,
    "texte": "faux départ fini",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1692,7 +1723,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 196,
+   "ligne": 199,
    "texte": "· clé trouvée",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1704,7 +1735,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 196,
+   "ligne": 199,
    "texte": "· morceau rendu",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1716,7 +1747,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 196,
+   "ligne": 199,
    "texte": "· cherche",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1735,7 +1766,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 202,
+   "ligne": 205,
    "texte": "reçu valable (",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1747,7 +1778,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 209,
+   "ligne": 212,
    "texte": "Pour un poste en panne : l’étape en cours de ce groupe est comptée comme faite.",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1759,7 +1790,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 210,
+   "ligne": 213,
    "texte": "le faux TD",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1771,7 +1802,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 211,
+   "ligne": 214,
    "texte": "Sans lien, cela ne compte que sur cet écran (l’étape d’après tes reçus) : pour débloquer le poste, donne au groupe le code de passage du verrou suivant.",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1783,7 +1814,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 212,
+   "ligne": 215,
    "texte": "? Cela ne se défait pas.",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1795,7 +1826,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 213,
+   "ligne": 216,
    "texte": "Valider l’étape à la main",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1807,7 +1838,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 214,
+   "ligne": 217,
    "texte": "? Ses morceaux passeront aux groupes qui ont fini.",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1819,7 +1850,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 222,
+   "ligne": 225,
    "texte": "Le nombre gardé d’un groupe sert à la clé finale : il n’est affiché ici que pour un groupe retiré (ou quand cet écran n’est pas relié aux postes), pour que tu le donnes à la classe.",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1831,7 +1862,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 226,
+   "ligne": 229,
    "texte": "(à ne pas projeter)",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1843,7 +1874,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 227,
+   "ligne": 230,
    "texte": "Un code de passage ouvre une porte sur un poste : reprise sur un autre ordinateur, poste en panne, partie sans réseau. Au tableau, donne celui d’une étape de classe seulement quand tous les groupes ont rendu leur morceau.",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1855,7 +1886,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 229,
+   "ligne": 232,
    "texte": "Pour un poste relié à cet écran : ces codes viennent d’un secret tiré ici, qui ne quitte pas cet écran ; un poste ne peut pas les calculer.",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1871,7 +1902,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 231,
+   "ligne": 234,
    "texte": "Pour un poste qui ne s’est jamais relié à cet écran (« pas vu », réseau en panne dès le début)",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -1883,7 +1914,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 232,
+   "ligne": 235,
    "texte": "Sans réseau, un poste ne reçoit rien : ces codes se calculent à partir du code de la partie (un·e élève qui lit le code du jeu et sait programmer peut les retrouver).",
    "ecran": "enseignant·e",
    "depend_de_l_etat": true,
@@ -1898,7 +1929,7 @@
   },
   {
    "fichier": "commun/enseignant.js",
-   "ligne": 233,
+   "ligne": 236,
    "texte": "Terminer cette partie et en préparer une nouvelle ? L’avancement de celle-ci sera effacé de cet écran.",
    "ecran": "enseignant·e",
    "depend_de_l_etat": false,
@@ -2406,7 +2437,7 @@
   {
    "fichier": "binaire/eleve.js",
    "ligne": 108,
-   "texte": "Mbit ; 20 ÷ 10 = 2 secondes.",
+   "texte": "Mbit ; 20 ÷ 20 = 1 seconde.",
    "ecran": "poste",
    "depend_de_l_etat": false,
    "etats": [
@@ -3500,7 +3531,67 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 454,
+   "ligne": 455,
+   "texte": "→ <code>",
+   "ecran": "poste",
+   "depend_de_l_etat": false,
+   "etats": [
+    "tous ceux où son écran s’affiche"
+   ],
+   "interdite": [],
+   "vraie": "texte de l’énigme, de la préparation ou du décor : ne dit rien de l’état de la partie"
+  },
+  {
+   "fichier": "binaire/eleve.js",
+   "ligne": 456,
+   "texte": "Un exemple, sur une autre couleur : <code>rgb(",
+   "ecran": "poste",
+   "depend_de_l_etat": false,
+   "etats": [
+    "tous ceux où son écran s’affiche"
+   ],
+   "interdite": [],
+   "vraie": "texte de l’énigme, de la préparation ou du décor : ne dit rien de l’état de la partie"
+  },
+  {
+   "fichier": "binaire/eleve.js",
+   "ligne": 456,
+   "texte": ")</code>.",
+   "ecran": "poste",
+   "depend_de_l_etat": false,
+   "etats": [
+    "tous ceux où son écran s’affiche"
+   ],
+   "interdite": [],
+   "vraie": "texte de l’énigme, de la préparation ou du décor : ne dit rien de l’état de la partie"
+  },
+  {
+   "fichier": "binaire/eleve.js",
+   "ligne": 456,
+   "texte": ": deux chiffres, avec un zéro devant. Le mot de passe serait <code>#",
+   "ecran": "poste",
+   "depend_de_l_etat": false,
+   "etats": [
+    "tous ceux où son écran s’affiche"
+   ],
+   "interdite": [],
+   "vraie": "texte de l’énigme, de la préparation ou du décor : ne dit rien de l’état de la partie"
+  },
+  {
+   "fichier": "binaire/eleve.js",
+   "ligne": 456,
+   "texte": "</code>.",
+   "ecran": "poste",
+   "depend_de_l_etat": false,
+   "etats": [
+    "tous ceux où son écran s’affiche"
+   ],
+   "interdite": [],
+   "vraie": "texte de l’énigme, de la préparation ou du décor : ne dit rien de l’état de la partie"
+  },
+  {
+   "fichier": "binaire/eleve.js",
+   "ligne": 461,
    "texte": "Ma couleur exacte est écrite juste en dessous, dans mon style. Pas dans tes yeux.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3512,7 +3603,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 455,
+   "ligne": 462,
    "texte": "Le margouillat du verrou 1",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3524,7 +3615,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 458,
+   "ligne": 465,
    "texte": "Le margouillat du verrou.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3536,7 +3627,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 458,
+   "ligne": 465,
    "texte": "Le code de cette page parle.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3548,7 +3639,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 459,
+   "ligne": 466,
    "texte": "Mon style, en clair : fill: rgb(",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3560,7 +3651,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 460,
+   "ligne": 467,
    "texte": "Premier verrou. Le mot de passe, c’est la couleur du margouillat de ce cadre.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3572,7 +3663,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 460,
+   "ligne": 467,
    "texte": "Pas «",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3584,7 +3675,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 460,
+   "ligne": 467,
    "texte": "» : sa couleur exacte, comme l’écrit le navigateur, en hexadécimal.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3596,7 +3687,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 462,
+   "ligne": 469,
    "texte": "Mot de passe (# et 6 chiffres hexadécimaux)",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3608,7 +3699,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 464,
+   "ligne": 471,
    "texte": "À l’œil, on ne lit pas une couleur exacte : il existe des milliers de verts. Le navigateur, lui, connaît le sien. Sous le margouillat, une phrase dit où chercher.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3620,7 +3711,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 465,
+   "ligne": 472,
    "texte": "Clic droit sur le margouillat, puis «",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3632,7 +3723,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 465,
+   "ligne": 472,
    "texte": "» (ou la touche F12). Dans le panneau qui s’ouvre, les styles montrent <code>fill: rgb(…)</code> : rouge, vert, bleu, chacun de 0 à 255, en décimal. Si l’inspecteur ne s’ouvre pas sur ton ordinateur : sélectionne tout le cadre du margouillat à la souris (ou Ctrl + A), un texte caché apparaît.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3644,19 +3735,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 467,
-   "texte": "Un exemple, sur une autre couleur : <code>rgb(250, 160, 9)</code>. 250 = 15 × 16 + 10 → <code>FA</code> (F vaut 15, A vaut 10). 160 = 10 × 16 + 0 → <code>A0</code>. 9 = 0 × 16 + 9 → <code>09</code> : deux chiffres, avec un zéro devant. Le mot de passe serait <code>#FAA009</code>.",
-   "ecran": "poste",
-   "depend_de_l_etat": false,
-   "etats": [
-    "tous ceux où son écran s’affiche"
-   ],
-   "interdite": [],
-   "vraie": "texte de l’énigme, de la préparation ou du décor : ne dit rien de l’état de la partie"
-  },
-  {
-   "fichier": "binaire/eleve.js",
-   "ligne": 474,
+   "ligne": 482,
    "texte": "Ça, c’est ma signature. Le verrou, c’est le margouillat du cadre.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3668,7 +3747,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 476,
+   "ligne": 484,
    "texte": "Ce sont les bons nombres, mais en décimal. Le verrou attend l’hexadécimal : deux chiffres par couleur.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3680,8 +3759,8 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 481,
-   "texte": "Il faut six chiffres : deux pour le rouge, deux pour le vert, deux pour le bleu. Une couleur plus petite que 16 s’écrit avec un zéro devant (9 → 09).",
+   "ligne": 489,
+   "texte": "Il faut six chiffres : deux pour le rouge, deux pour le vert, deux pour le bleu. Une couleur plus petite que 16 s’écrit avec un zéro devant (13 → 0D).",
    "ecran": "poste",
    "depend_de_l_etat": false,
    "etats": [
@@ -3692,7 +3771,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 482,
+   "ligne": 490,
    "texte": "Le mot de passe : # suivi de 6 chiffres hexadécimaux (0 à 9, A à F).",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3704,7 +3783,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 496,
+   "ligne": 504,
    "texte": "Mes caméras ont pris trois photos. Sur deux, le nombre est noté. La troisième, c’est ton verrou.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3716,7 +3795,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 496,
+   "ligne": 504,
    "texte": "Un doigt levé compte. Un doigt baissé aussi.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3728,7 +3807,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 497,
+   "ligne": 505,
    "texte": "? (effacée)",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3740,7 +3819,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 498,
+   "ligne": 506,
    "texte": "Les caméras filment les mains de face. Une main, cinq doigts : cinq bits.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3752,7 +3831,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 501,
+   "ligne": 509,
    "texte": "Le nombre de la troisième photo (en décimal)",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3764,7 +3843,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 503,
+   "ligne": 511,
    "texte": "Sur la photo légendée",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3776,7 +3855,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 503,
+   "ligne": 511,
    "texte": ", compte les doigts levés : il n’y en a pas",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3788,7 +3867,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 503,
+   "ligne": 511,
    "texte": ". Chaque doigt ne vaut donc pas 1.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3800,7 +3879,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 504,
+   "ligne": 512,
    "texte": "Un doigt levé = 1, un doigt baissé = 0 : une main, c’est 5 bits. Sur la photo légendée 1, seul le pouce est levé : il vaut 1. Les autres doigts valent 2, 4, 8 et 16, de l’index à l’auriculaire.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3812,8 +3891,8 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 506,
-   "texte": "Un exemple, sur une autre main. De gauche à droite (de l’auriculaire au pouce) : baissé, levé, baissé, levé, levé. En binaire : <code>01011</code> = 8 + 2 + 1 =",
+   "ligne": 514,
+   "texte": "Un exemple, sur une autre main. De gauche à droite (de l’auriculaire au pouce) : baissé, levé, levé, baissé, levé. En binaire : <code>01101</code> = 8 + 4 + 1 =",
    "ecran": "poste",
    "depend_de_l_etat": false,
    "etats": [
@@ -3824,7 +3903,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 513,
+   "ligne": 521,
    "texte": "C’est le bon nombre… en binaire. La serrure le veut en décimal.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3836,7 +3915,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 514,
+   "ligne": 522,
    "texte": "C’est le bon nombre… en hexadécimal. La serrure le veut en décimal.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3848,7 +3927,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 515,
+   "ligne": 523,
    "texte": "Écris un nombre en décimal.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3860,7 +3939,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 516,
+   "ligne": 524,
    "texte": "Vérifie quel doigt compte pour 1, puis le poids de chaque doigt (les photos légendées le disent), et écris le nombre en décimal.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3872,7 +3951,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 518,
+   "ligne": 526,
    "texte": "Une main, c’est 5 doigts : 5 bits. Avec 5 bits, on écrit les nombres de 0 à 2 × 2 × 2 × 2 × 2 − 1, pas plus.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3884,7 +3963,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 528,
+   "ligne": 536,
    "texte": "Tu décodes le morceau du groupe",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3896,7 +3975,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 528,
+   "ligne": 536,
    "texte": ", retiré de la partie.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3908,7 +3987,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 539,
+   "ligne": 547,
    "texte": "Le dossier contient une image, coupée en bandes. Chaque groupe a la sienne.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3920,7 +3999,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 539,
+   "ligne": 547,
    "texte": "Une ligne : 16 pixels, écrits en 4 chiffres hexadécimaux. Un 1 : un pixel noir. Un 0 : un pixel blanc.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3932,7 +4011,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 539,
+   "ligne": 547,
    "texte": "Noircis les pixels de ta bande. Quand tous les groupes auront rendu la leur, l’image apparaîtra.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3944,7 +4023,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 540,
+   "ligne": 548,
    "texte": "Ta bande de la fresque : clique un pixel pour le noircir ou le blanchir (flèches pour se déplacer, Espace pour changer)",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3956,7 +4035,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 547,
+   "ligne": 555,
    "texte": ", pixel",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3968,7 +4047,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 562,
+   "ligne": 570,
    "texte": "Un clic noircit un pixel, un autre clic le blanchit. Au clavier : flèches et Espace.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3980,7 +4059,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 566,
+   "ligne": 574,
    "texte": "Un chiffre hexadécimal donne 4 pixels. Traite les chiffres un par un, de gauche à droite.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -3992,7 +4071,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 568,
+   "ligne": 576,
    "texte": "Dans un paquet de 4 bits, les poids sont 8, 4, 2, 1. Par exemple, D = 13 = 8 + 4 + 1 → <code>1101</code> : noir, noir, blanc, noir.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4004,7 +4083,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 569,
+   "ligne": 577,
    "texte": "Un exemple, sur une autre ligne : <code>9D3B</code>. 9 → <code>1001</code>, D → <code>1101</code>, 3 → <code>0011</code>, B → <code>1011</code>. Les pixels : ■□□■ ■■□■ □□■■ ■□■■.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4016,7 +4095,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 580,
+   "ligne": 588,
    "texte": "Ta bande est toute blanche. Commence par le premier chiffre de la première ligne.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4028,7 +4107,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 592,
+   "ligne": 600,
    "texte": "Le dossier crache des octets. Chaque groupe en reçoit quelques-uns. Ensemble, ils forment un message.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4040,7 +4119,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 592,
+   "ligne": 600,
    "texte": "sont écrits en",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4052,7 +4131,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 592,
+   "ligne": 600,
    "texte": ". Déchiffre-les : un caractère par case.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4064,7 +4143,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 596,
+   "ligne": 604,
    "texte": "plus loin dans le message",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4076,7 +4155,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 613,
+   "ligne": 621,
    "texte": "Pour une espace, appuie sur la barre d’espace : la case affiche",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4088,7 +4167,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 615,
+   "ligne": 623,
    "texte": "Envoyer mes caractères",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4100,7 +4179,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 619,
+   "ligne": 627,
    "texte": "Relis la fresque : 41 = A, 42 = B. Et 43",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4112,7 +4191,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 619,
+   "ligne": 627,
    "texte": "? Un octet, un caractère… presque : as-tu remarqué que tu as plus d’octets que de cases",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4124,7 +4203,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 619,
+   "ligne": 627,
    "texte": "Tes octets sont en binaire : passe d’abord en hexadécimal, 4 bits par chiffre.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4136,7 +4215,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 620,
+   "ligne": 628,
    "texte": "Cette correspondance a un nom : la table ASCII (de 00 à 7F). Cherche-la sur Internet, ou demande-la à un groupe. Un octet au-delà de 7F n’est pas dans la table ASCII : ce texte est en UTF-8, où une lettre accentuée tient sur deux octets.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4148,7 +4227,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 621,
+   "ligne": 629,
    "texte": "Un exemple, sur un autre message : <code>6F 6B 21</code> → o, k, ! → «",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4160,7 +4239,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 621,
+   "ligne": 629,
    "texte": "» (en minuscules : une minuscule n’a pas le même octet que sa majuscule). Et en UTF-8, <code>C5 93</code> → «",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4172,7 +4251,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 621,
+   "ligne": 629,
    "texte": "» : deux octets, un seul caractère.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4184,7 +4263,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 636,
+   "ligne": 644,
    "texte": "Une case ne va pas encore.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4196,7 +4275,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 636,
+   "ligne": 644,
    "texte": "cases ne vont pas encore.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4208,7 +4287,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 637,
+   "ligne": 645,
    "texte": "Elle est juste",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4220,7 +4299,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 637,
+   "ligne": 645,
    "texte": "Elles sont justes",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4232,7 +4311,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 637,
+   "ligne": 645,
    "texte": "Parmi elles,",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4244,7 +4323,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 637,
+   "ligne": 645,
    "texte": "à la majuscule près : en ASCII, majuscule et minuscule n’ont pas le même octet (4B donne K, 6B donne k). Écris exactement ce que dit l’octet.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4256,7 +4335,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 638,
+   "ligne": 646,
    "texte": "Deux de tes octets ne font qu’un seul caractère, accentué : lequel exactement",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4268,7 +4347,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 648,
+   "ligne": 656,
    "texte": ", octet",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4280,7 +4359,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 649,
+   "ligne": 657,
    "texte": "Dernier fichier : huit octets. Une position GPS : quatre pour la latitude, quatre pour la longitude.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4292,7 +4371,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 649,
+   "ligne": 657,
    "texte": "Chaque groupe en a. Écris la valeur décimale des tiens.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4304,7 +4383,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 657,
+   "ligne": 665,
    "texte": "Envoyer mes valeurs",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4316,7 +4395,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 660,
+   "ligne": 668,
    "texte": "Un octet = 8 bits, de poids 128, 64, 32, 16, 8, 4, 2, 1. Et le message du déluge commence par un mot : «",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4328,7 +4407,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 661,
+   "ligne": 669,
    "texte": "Un octet signé s’écrit en complément à deux : si son premier bit vaut 1, le nombre est négatif. On lit l’octet sans signe, puis on retire 256. Si son premier bit vaut 0, il est positif : on le lit tel quel.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4340,8 +4419,8 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 662,
-   "texte": "Deux exemples, sur d’autres octets. <code>11111011</code>, signé : sans signe 251, puis 251 − 256 = −5. <code>00101010</code>, signé : premier bit 0, il est positif : 42.",
+   "ligne": 671,
+   "texte": "Deux exemples, sur d’autres octets. <code>",
    "ecran": "poste",
    "depend_de_l_etat": false,
    "etats": [
@@ -4352,7 +4431,43 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 672,
+   "ligne": 671,
+   "texte": "</code>, signé : sans signe",
+   "ecran": "poste",
+   "depend_de_l_etat": false,
+   "etats": [
+    "tous ceux où son écran s’affiche"
+   ],
+   "interdite": [],
+   "vraie": "texte de l’énigme, de la préparation ou du décor : ne dit rien de l’état de la partie"
+  },
+  {
+   "fichier": "binaire/eleve.js",
+   "ligne": 671,
+   "texte": ", puis",
+   "ecran": "poste",
+   "depend_de_l_etat": false,
+   "etats": [
+    "tous ceux où son écran s’affiche"
+   ],
+   "interdite": [],
+   "vraie": "texte de l’énigme, de la préparation ou du décor : ne dit rien de l’état de la partie"
+  },
+  {
+   "fichier": "binaire/eleve.js",
+   "ligne": 671,
+   "texte": ". <code>00101010</code>, signé : premier bit 0, il est positif : 42.",
+   "ecran": "poste",
+   "depend_de_l_etat": false,
+   "etats": [
+    "tous ceux où son écran s’affiche"
+   ],
+   "interdite": [],
+   "vraie": "texte de l’énigme, de la préparation ou du décor : ne dit rien de l’état de la partie"
+  },
+  {
+   "fichier": "binaire/eleve.js",
+   "ligne": 681,
    "texte": "c’est sa lecture sans signe. Relis le début du message du déluge.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4364,7 +4479,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 673,
+   "ligne": 682,
    "texte": "presque. Son premier bit vaut 1 : en complément à deux, il est négatif.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4376,7 +4491,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 674,
+   "ligne": 683,
    "texte": "tu as lu le premier bit comme un simple signe. En complément à deux, on lit l’octet sans signe, puis on retire 256.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4388,7 +4503,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 675,
+   "ligne": 684,
    "texte": "pas encore. Vérifie le signe, puis la règle du complément à deux.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4400,7 +4515,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 690,
+   "ligne": 699,
    "texte": "Le morceau de ton groupe est compté par l’écran de ton enseignant·e (validé à la main, ou rendu sur un autre ordinateur). Le verrou ne s’ouvre que quand toute la classe a rendu le sien.",
    "ecran": "poste",
    "depend_de_l_etat": true,
@@ -4414,7 +4529,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 692,
+   "ligne": 701,
    "texte": "Ton morceau est juste. Le verrou ne s’ouvre que quand toute la classe a rendu le sien.",
    "ecran": "poste",
    "depend_de_l_etat": true,
@@ -4434,7 +4549,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 693,
+   "ligne": 702,
    "texte": "L’écran de ton enseignant·e a compté ton morceau avant la coupure.",
    "ecran": "poste",
    "depend_de_l_etat": true,
@@ -4451,7 +4566,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 693,
+   "ligne": 702,
    "texte": "Sans réseau : ton morceau n’est compté qu’une fois ton reçu tapé par ton enseignant·e.",
    "ecran": "poste",
    "depend_de_l_etat": true,
@@ -4469,7 +4584,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 694,
+   "ligne": 703,
    "texte": "L’écran de ton enseignant·e a compté ton morceau.",
    "ecran": "poste",
    "depend_de_l_etat": true,
@@ -4489,7 +4604,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 694,
+   "ligne": 703,
    "texte": "Ton morceau part vers l’écran de ton enseignant·e… (il n’est pas encore compté).",
    "ecran": "poste",
    "depend_de_l_etat": true,
@@ -4509,7 +4624,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 698,
+   "ligne": 707,
    "texte": "Des morceaux n’ont plus de groupe (",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4521,7 +4636,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 699,
+   "ligne": 708,
    "texte": "Décoder le morceau du groupe",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4533,7 +4648,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 702,
+   "ligne": 711,
    "texte": "N’ont pas encore rendu leur morceau :",
    "ecran": "poste",
    "depend_de_l_etat": true,
@@ -4551,7 +4666,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 702,
+   "ligne": 711,
    "texte": "Va les aider : sans donner la réponse, montre comment tu as fait.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4563,7 +4678,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 702,
+   "ligne": 711,
    "texte": "Tu peux aller les aider.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4575,7 +4690,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 703,
+   "ligne": 712,
    "texte": "Quand tous les groupes auront rendu, il ou elle donnera le code de passage qui ouvre la suite.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4587,7 +4702,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 707,
+   "ligne": 716,
    "texte": "Montre ce reçu à ton enseignant·e : il ou elle le tape dans la ligne de ton groupe.",
    "ecran": "poste",
    "depend_de_l_etat": true,
@@ -4605,7 +4720,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 708,
+   "ligne": 717,
    "texte": "Ton reçu :",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4617,7 +4732,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 719,
+   "ligne": 728,
    "texte": "La fresque est complète. Toutes les bandes, de tous les groupes.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4629,7 +4744,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 720,
+   "ligne": 729,
    "texte": "La fresque assemblée. On y lit : 41 = A, et 42 = B.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4641,7 +4756,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 720,
+   "ligne": 729,
    "texte": "Ta bande :",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4653,7 +4768,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 721,
+   "ligne": 730,
    "texte": "Une clé de lecture. Garde-la : le verrou suivant en aura besoin.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4665,7 +4780,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 725,
+   "ligne": 734,
    "texte": "Le message est complet. Tous les octets, de tous les groupes :",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4677,7 +4792,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 727,
+   "ligne": 736,
    "texte": "Ça parle de la position. Retenez-le.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4689,7 +4804,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 731,
+   "ligne": 740,
    "texte": "Ce poste n’a pas encore ouvert le coffre de la position. Retape la position trouvée par la classe.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4701,7 +4816,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 732,
+   "ligne": 741,
    "texte": "Les huit octets sont là, en décimal. Assemblez la position. Le déluge a dit comment.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4713,7 +4828,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 740,
+   "ligne": 749,
    "texte": "Une position GPS : deux nombres, en degrés, avec des chiffres après la virgule. Lequel des quatre octets donne les degrés",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4725,7 +4840,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 741,
+   "ligne": 750,
    "texte": "Relis le message du déluge : le premier octet donne les degrés, avec le signe du nombre ; chacun des trois autres donne deux décimales, dans l’ordre. Un nombre négatif a toutes ses parties négatives : le signe ne s’écrit qu’une fois, devant.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4737,8 +4852,8 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 743,
-   "texte": "Un exemple, sur d’autres octets : −7 | −21 | −5 | −99 → −7,210599 (5 s’écrit 05 : deux chiffres).",
+   "ligne": 752,
+   "texte": "Un exemple, sur d’autres octets : −17 | −21 | −36 | −99 → −17,213699.",
    "ecran": "poste",
    "depend_de_l_etat": false,
    "etats": [
@@ -4749,8 +4864,8 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 748,
-   "texte": "Écris deux nombres, avec une virgule ou un point (comme −7,210599), le signe une seule fois, devant.",
+   "ligne": 757,
+   "texte": "Écris deux nombres, avec une virgule ou un point (comme −17,213699), le signe une seule fois, devant.",
    "ecran": "poste",
    "depend_de_l_etat": false,
    "etats": [
@@ -4761,7 +4876,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 751,
+   "ligne": 760,
    "texte": "Six chiffres après la virgule : deux par octet.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4773,7 +4888,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 752,
+   "ligne": 761,
    "texte": "Regarde le signe de la latitude : son premier octet est négatif.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4785,7 +4900,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 753,
+   "ligne": 762,
    "texte": "Regarde le signe de la longitude : son premier octet est positif.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4797,7 +4912,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 754,
+   "ligne": 763,
    "texte": "Latitude et longitude sont inversées.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4809,7 +4924,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 770,
+   "ligne": 779,
    "texte": "L’île.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4821,7 +4936,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 779,
+   "ligne": 788,
    "texte": "<b>Le coffre est ouvert.</b> La position tombe… ici.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4833,7 +4948,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 780,
+   "ligne": 789,
    "texte": "Voir sur une carte libre (OpenStreetMap, site externe)",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4845,7 +4960,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 781,
+   "ligne": 790,
    "texte": "Chez vous. Salle <b>",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4857,7 +4972,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 781,
+   "ligne": 790,
    "texte": "</b>. L’engin est dans votre salle.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4869,7 +4984,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 781,
+   "ligne": 790,
    "texte": "Ne bougez pas. Il reste un verrou : le boîtier.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4881,7 +4996,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 791,
+   "ligne": 800,
    "texte": "Le boîtier est là, quelque part dans la salle. Il demande une clé, en binaire.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4893,7 +5008,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 791,
+   "ligne": 800,
    "texte": "Le dossier dit : «",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4905,7 +5020,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 791,
+   "ligne": 800,
    "texte": "le nom de la salle, octet par octet, plus le nombre gardé par chaque groupe",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4917,7 +5032,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 791,
+   "ligne": 800,
    "texte": "». Tous les groupes. Sans exception.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4929,7 +5044,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 796,
+   "ligne": 805,
    "texte": "Chaque groupe a un nombre dans son carnet, écrit à sa façon. Réunissez-les tous : au tableau, par exemple.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4941,7 +5056,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 797,
+   "ligne": 806,
    "texte": "Le nom de la salle s’écrit en octets avec la table ASCII, comme au déluge. Ensuite : tout dans la même base, puis l’addition, posée en binaire avec ses retenues (1 + 1 = <code>10</code>).",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4953,7 +5068,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 799,
+   "ligne": 808,
    "texte": "Un exemple, avec une autre salle et deux groupes. «",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4965,8 +5080,8 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 799,
-   "texte": "» = <code>42</code> et <code>37</code> (hexadécimal) = 66 et 55. Nombres gardés : <code>03</code> (hexadécimal) = 3 et <code>00101</code> (binaire) = 5. Somme : 66 + 55 + 3 + 5 = 129 = <code>10000001</code>.",
+   "ligne": 808,
+   "texte": "» = <code>42</code> et <code>37</code> (hexadécimal) = 66 et 55. Nombres gardés : <code>02</code> (hexadécimal) = 2 et <code>00001</code> (binaire) = 1. Somme : 66 + 55 + 2 + 1 = 124 = <code>1111100</code>.",
    "ecran": "poste",
    "depend_de_l_etat": false,
    "etats": [
@@ -4977,7 +5092,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 807,
+   "ligne": 816,
    "texte": "C’est la bonne somme… en décimal. Le boîtier ne lit que le binaire.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -4989,7 +5104,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 808,
+   "ligne": 817,
    "texte": "C’est la bonne somme… en hexadécimal. Le boîtier ne lit que le binaire.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -5001,7 +5116,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 809,
+   "ligne": 818,
    "texte": "Le boîtier ne lit que le binaire : des 0 et des 1.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -5013,7 +5128,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 821,
+   "ligne": 830,
    "texte": "L’écran de ton enseignant·e compte le boîtier comme réussi pour ton groupe (validé à la main, ou clé entrée sur un autre ordinateur) : la clé n’a pas été entrée sur ce poste. Le boîtier attend celle des autres groupes.",
    "ecran": "poste",
    "depend_de_l_etat": true,
@@ -5027,7 +5142,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 823,
+   "ligne": 832,
    "texte": "Doivent encore entrer la clé :",
    "ecran": "poste",
    "depend_de_l_etat": true,
@@ -5045,7 +5160,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 826,
+   "ligne": 835,
    "texte": "<b>Ta clé est la bonne.</b> Le boîtier attend celle des autres groupes : il faut toute la classe.",
    "ecran": "poste",
    "depend_de_l_etat": true,
@@ -5065,7 +5180,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 828,
+   "ligne": 837,
    "texte": "L’écran de ton enseignant·e a compté ta clé avant la coupure.",
    "ecran": "poste",
    "depend_de_l_etat": true,
@@ -5082,7 +5197,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 829,
+   "ligne": 838,
    "texte": "Quand tous les groupes ont la clé, la partie est finie : ton enseignant·e le voit sur son écran.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -5094,7 +5209,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 833,
+   "ligne": 842,
    "texte": "Doivent encore entrer la clé :",
    "ecran": "poste",
    "depend_de_l_etat": true,
@@ -5112,7 +5227,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 833,
+   "ligne": 842,
    "texte": "Va les aider : la clé est la même pour tout le monde, mais chaque groupe doit la trouver ou la comprendre.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -5124,7 +5239,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 838,
+   "ligne": 847,
    "texte": "Toute la classe a trouvé la clé. Le compte à rebours s’est arrêté. Merci.",
    "ecran": "poste",
    "depend_de_l_etat": true,
@@ -5137,7 +5252,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 838,
+   "ligne": 847,
    "texte": "Vous avez lu une couleur dans le code, compté sur vos doigts en binaire, peint une image en hexadécimal, décodé de l’ASCII et de l’UTF-8, retrouvé des nombres négatifs en complément à deux, et trouvé une addition, écrite en binaire. Ensemble.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -5149,7 +5264,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 838,
+   "ligne": 847,
    "texte": "Je disparais. On se recroisera peut-être, dans une autre page.",
    "ecran": "poste",
    "depend_de_l_etat": false,
@@ -5161,7 +5276,7 @@
   },
   {
    "fichier": "binaire/eleve.js",
-   "ligne": 839,
+   "ligne": 848,
    "texte": "C’était un jeu : il n’y a jamais eu de bombe, ni de saboteurs, ni d’informateur.",
    "ecran": "poste",
    "depend_de_l_etat": false,

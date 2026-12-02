@@ -171,7 +171,7 @@ def ent(r, lo, hi):
 PREFIXES = [('Go', 'Mo'), ('Mo', 'ko'), ('To', 'Go')]
 DEBITS = [8, 16, 24, 32, 40]
 BASES_GARDE = ['hexadécimal', 'binaire', 'décimal']
-MAIN_EXEMPLE = 11            # l'exemple de l'indice 3 des mains : jamais une réponse (R25)
+MAIN_EXEMPLE = 13            # l'exemple de l'indice 3 des mains (et le D de la fresque) : jamais une réponse (R25)
 
 
 # Les mains : jamais UN SEUL des quatre doigts longs levé (avec ou sans le pouce), ni le majeur levé entre
@@ -184,20 +184,37 @@ def main_permise(v):
 PERMIS = [v for v in range(32) if main_permise(v)]
 
 
-def valeurs_classe(code, groupes):
-    """Les valeurs qui dépendent de toute la classe : les nombres des mains (tous différents)."""
+# R25 entre verrous (jumeau de jeu.js) : voir J.NOMBRES_EXEMPLES, J.NOMBRES_FIXES, la main réservée
+NOMBRES_EXEMPLES = [1, 2, 13, 16, 20, 42, 55, 66, 124]
+MAINS = [k for k in range(6, 32) if main_permise(k)]
+
+
+def plage(a, b):
+    return [k for k in range(a, b + 1) if k not in MAINS and k not in NOMBRES_EXEMPLES]
+
+
+ROUGES, VERTS, BLEUS = plage(0, 60), plage(90, 140), plage(20, 90)
+NOMBRES_FIXES = [-12, -93, -75, -76, 45, 14, 68, 53, 244, 163, 181, 180, 77, 49, 126]
+
+
+def melange_mains(code):
     r = hasard(graine(f'binaire|{code}|classe'))
-    candidats = [v for v in PERMIS if v >= 6 and v != MAIN_EXEMPLE]   # deux doigts longs ou plus
-    for i in range(len(candidats) - 1, 0, -1):             # mélange de Fisher-Yates
+    c = [k for k in MAINS if k != MAIN_EXEMPLE]
+    for i in range(len(c) - 1, 0, -1):                     # mélange de Fisher-Yates
         j = int(r() * (i + 1))
-        candidats[i], candidats[j] = candidats[j], candidats[i]
-    return candidats[:groupes]
+        c[i], c[j] = c[j], c[i]
+    reserve = next(k for k in c if 15 <= k <= 30 and k != 24)
+    return reserve, [k for k in c if k != reserve]
 
 
-def valeurs_groupe(code, groupes, g):
+def valeurs_classe(code, groupes):
+    """Les nombres des mains : tous différents dans la classe, ni l'exemple ni la main réservée."""
+    return melange_mains(code)[1][:groupes]
+
+
+def base(code, groupes, g):
     r = hasard(graine(f'binaire|{code}|{groupes}|{g}'))
     v = {}
-    # le faux TD
     i = ent(r, 0, 2)
     gros, petit = PREFIXES[i]
     a = ent(r, 2, 64)
@@ -207,16 +224,38 @@ def valeurs_groupe(code, groupes, g):
     d = DEBITS[ent(r, 0, len(DEBITS) - 1)]
     t = ent(r, 3, 12)
     v['td3'] = {'debit': d, 'taille': d // 8 * t, 'reponse': t}
-    # la couleur (des verts assez foncés : 3:1 au moins sur fond blanc)
-    r0 = ent(r, 0, 59)
-    rouge = r0 + 1 if r0 >= 9 else r0                    # 0 à 60, sauf 9 : la valeur de l'exemple « 9 → 09 » (R25)
-    vert, bleu = ent(r, 90, 140), ent(r, 20, 90)
+    rouge, vert, bleu = ROUGES[ent(r, 0, len(ROUGES) - 1)], VERTS[ent(r, 0, len(VERTS) - 1)], BLEUS[ent(r, 0, len(BLEUS) - 1)]
     v['couleur'] = {'rgb': [rouge, vert, bleu], 'reponse': f'#{rouge:02X}{vert:02X}{bleu:02X}'}
-    # les mains ; la seconde photo légendée n'est la réponse d'aucun groupe de la partie (R25)
+    return r, v
+
+
+def nombres_partie(code, groupes):
+    """Toutes les réponses numériques de la partie, à tous les verrous."""
+    gardes = valeurs_classe(code, groupes)
+    n = set(NOMBRES_FIXES) | set(gardes) | {126 + sum(gardes)}
+    for g in range(1, groupes + 1):
+        _, v = base(code, groupes, g)
+        n |= {v['td1']['reponse'], v['td2']['reponse'], v['td3']['reponse'], *v['couleur']['rgb']}
+    return n
+
+
+COULEURS_EXEMPLE = [(250, 160, 13), (245, 170, 13), (235, 165, 13)]
+NEGATIFS_EXEMPLE = [-5, -3, -6]
+
+
+def exemples_partie(code, groupes):
+    n = nombres_partie(code, groupes)
+    return {'couleur': next(c for c in COULEURS_EXEMPLE if not any(x in n for x in c)),
+            'negatif': next(x for x in NEGATIFS_EXEMPLE if x not in n and x + 256 not in n)}
+
+
+def valeurs_groupe(code, groupes, g):
+    r, v = base(code, groupes, g)
+    nombres = nombres_partie(code, groupes)
     reponses = valeurs_classe(code, groupes)
     nombre = reponses[g - 1]
     e1 = 1                                                 # la première photo : le pouce seul, légendé 1
-    libres = [k for k in range(6, 31) if main_permise(k) and k not in reponses]
+    libres = [k for k in MAINS if k <= 30 and k != MAIN_EXEMPLE and k not in nombres]
     e2 = libres[int(r() * len(libres))]
     v['mains'] = {'exemples': [e1, e2], 'reponse': nombre, 'manche': ent(r, 0, 2), 'angle': ent(r, -8, 8)}
     v['garde'] = {'nombre': nombre, 'base': BASES_GARDE[(g - 1) % 3]}
@@ -287,23 +326,31 @@ def tableau(code, groupes):
 EXEMPLES = {
     'td1': {'a': 1.5, 'reponse': 1500},                 # 1,5 To = 1 500 Go
     'td2': {'b': 2, 'reponse': 16},                     # 2 Mo = 16 Mbit
-    'td3': {'taille': 2.5, 'debit': 10, 'mbit': 20, 'reponse': 2},   # 2,5 Mo à 10 Mbit/s : 20 Mbit, 2 s
-    'couleur': {'rgb': (250, 160, 9), 'reponse': '#FAA009'},
-    'mains': MAIN_EXEMPLE,                              # 01011 = 11
+    'td3': {'taille': 2.5, 'debit': 20, 'mbit': 20, 'reponse': 1},   # 2,5 Mo à 20 Mbit/s : 20 Mbit, 1 s
+    'couleur': {'rgb': (250, 160, 13), 'reponse': '#FAA00D'},
+    'mains': MAIN_EXEMPLE,                              # 01101 = 8 + 4 + 1 = 13
     'fresque_chiffre': 'D',                             # D = 13 = 8 + 4 + 1 → 1101
     'fresque_ligne': '9D3B',
     'deluge_ascii': 'ok!',                              # 6F 6B 21
     'deluge_utf8': 'œ',                                 # C5 93 (pas C3 : c'est l'octet de tête de « É »)
     'casse': 'Kk',                                      # 4B donne K, 6B donne k
     'position_octets': (-5, 42),                        # 11111011 → −5 ; 00101010 → 42
-    'position_assemblage': ((-7, -21, -5, -99), '-7.210599'),
-    'boitier': {'salle': 'B7', 'gardes': (3, 5), 'cle': 66 + 55 + 3 + 5},
+    'position_assemblage': ((-17, -21, -36, -99), '-17.213699'),
+    'boitier': {'salle': 'B7', 'gardes': (2, 1), 'cle': 66 + 55 + 2 + 1},
 }
+# tous les nombres que les exemples montrent (les constantes de la règle à part : 8 bits, 1 000, 1 024, 256, les poids)
+NOMBRES_MONTRES = {1.5, 1500, 2, 16, 2.5, 20, 1, 13, 42, -17, -21, -36, -99, 66, 55, 124}   # + les deux exemples choisis par partie
 
 
 def verifier_r25(code, groupes):
     """Les fautes à la règle R25 pour une partie (liste vide : rien à redire)."""
     t = tableau(code, groupes)
+    # entre verrous : aucun nombre d'exemple ni aucune légende n'est une réponse numérique de la partie, à aucun verrou
+    tous = nombres_partie(code, groupes)
+    ex = exemples_partie(code, groupes)
+    montres = NOMBRES_MONTRES | set(ex['couleur']) | {ex['negatif'], ex['negatif'] + 256}
+    entre = [f'exemple {x}' for x in montres if x in tous]
+    entre += [f'légende {v["mains"]["exemples"][1]} (groupe {g})' for g, v in enumerate(t['groupes_detail'], 1) if v['mains']['exemples'][1] in tous or v['mains']['exemples'][0] in tous]
     X, fautes = EXEMPLES, []
     D = t['groupes_detail']
     rep = {
@@ -355,7 +402,7 @@ def verifier_r25(code, groupes):
             tenus |= set(repartition(s, code, groupes, g))
         if tenus != set(range(n)):
             fautes.append(f'morceaux sans groupe, étape {s}')
-    return fautes
+    return fautes + entre
 
 
 def campagne_r25(n, graine_essai=0):

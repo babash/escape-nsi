@@ -44,7 +44,7 @@
   const DEBITS = [8, 16, 24, 32, 40];
   const BASES_GARDE = ['hexadécimal', 'binaire', 'décimal'];
   // L'exemple de l'indice 3 des mains (01011 = 11) : jamais la réponse d'un groupe (règle R25).
-  J.MAIN_EXEMPLE = 11;
+  J.MAIN_EXEMPLE = 13;
   // Les mains : jamais UN SEUL des quatre doigts longs levé (avec ou sans le pouce), ni le majeur levé entre
   // l'index et l'annulaire baissés (décisions du 1/12) : ces mains se lisent comme un geste grossier.
   // Bits : pouce 1, index 2, majeur 4, annulaire 8, auriculaire 16. Le pouce seul est permis.
@@ -54,15 +54,30 @@
     return n !== 1 && !majeurSeul;
   };
 
-  // les nombres des mains : tous différents dans la classe (6 à 31, mains permises, sauf l'exemple : 19 valeurs)
-  J.classe = function (lettres, G) {
-    const r = E.hasard(E.graine('binaire|' + lettres + '|classe'));
-    const c = []; for (let k = 6; k <= 31; k++) if (J.mainPermise(k) && k !== J.MAIN_EXEMPLE) c.push(k);
-    for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
-    return c.slice(0, G);
-  };
+  /* R25 entre verrous : aucune légende ni aucun exemple n'est une réponse numérique de la partie, à aucun verrou.
+     - les nombres des exemples écrits dans eleve.js (J.NOMBRES_EXEMPLES) : jamais une main, une composante de couleur,
+       une réponse du faux TD ni un octet de la position (tests : calculer.py --r25 et le contrôle R29) ;
+     - les couleurs ne prennent ni une main permise ni un nombre d'exemple : elles ne croisent jamais une légende ;
+     - une main de 15 à 30 (pas 24) est RÉSERVÉE par partie : jamais une réponse, elle garantit une légende sûre. */
+  J.NOMBRES_EXEMPLES = [1, 2, 13, 16, 20, 42, 55, 66, 124];
+  const MAINS = []; for (let k = 6; k <= 31; k++) if (J.mainPermise(k)) MAINS.push(k);
+  const plage = (a, b) => { const l = []; for (let k = a; k <= b; k++) if (!MAINS.includes(k) && !J.NOMBRES_EXEMPLES.includes(k)) l.push(k); return l; };
+  const ROUGES = plage(0, 60), VERTS = plage(90, 140), BLEUS = plage(20, 90);
+  // les nombres fixes que la classe trouve ou calcule : octets de la position (signés et non signés), la salle M1
+  J.NOMBRES_FIXES = [-12, -93, -75, -76, 45, 14, 68, 53, 244, 163, 181, 180, 77, 49, 126];
 
-  J.groupe = function (lettres, G, g) {
+  // les nombres des mains : tous différents dans la classe (mains permises de 6 à 31, sauf l'exemple et la réservée)
+  J.melangeMains = function (lettres) {
+    const r = E.hasard(E.graine('binaire|' + lettres + '|classe'));
+    const c = MAINS.filter(k => k !== J.MAIN_EXEMPLE);
+    for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
+    const reserve = c.find(k => k >= 15 && k <= 30 && k !== 24);
+    return { reserve, reponses: c.filter(k => k !== reserve) };
+  };
+  J.classe = (lettres, G) => J.melangeMains(lettres).reponses.slice(0, G);
+
+  // le début du tirage d'un groupe (faux TD, couleur) : le même hasard que J.groupe, qui le poursuit
+  function base(lettres, G, g) {
     const r = E.hasard(E.graine('binaire|' + lettres + '|' + G + '|' + g)), ent = (a, b) => E.ent(r, a, b), v = {};
     const [gros, petit] = PREFIXES[ent(0, 2)], a = ent(2, 64);
     v.td1 = { de: gros, vers: petit, a, reponse: a * 1000 };
@@ -70,12 +85,33 @@
     v.td2 = { b, reponse: b * 8 };
     const d = DEBITS[ent(0, DEBITS.length - 1)], t = ent(3, 12);
     v.td3 = { debit: d, taille: d / 8 * t, reponse: t };
-    // rouge de 0 à 60 sauf 9, la valeur de l'exemple « 9 → 09 » (R25, R29) : des groupes rencontrent le zéro de tête
-    const r0 = ent(0, 59), rouge = r0 >= 9 ? r0 + 1 : r0, vert = ent(90, 140), bleu = ent(20, 90);
+    const rouge = ROUGES[ent(0, ROUGES.length - 1)], vert = VERTS[ent(0, VERTS.length - 1)], bleu = BLEUS[ent(0, BLEUS.length - 1)];
     v.couleur = { rgb: [rouge, vert, bleu], reponse: '#' + [rouge, vert, bleu].map(x => x.toString(16).toUpperCase().padStart(2, '0')).join('') };
-    // la seconde photo légendée : une main permise qui n'est la réponse d'AUCUN groupe de la partie (R25)
-    const reponses = J.classe(lettres, G), nombre = reponses[g - 1], e1 = 1;
-    const libres = []; for (let k = 6; k <= 30; k++) if (J.mainPermise(k) && !reponses.includes(k)) libres.push(k);
+    return { r, ent, v };
+  }
+  // toutes les réponses numériques de la partie, à tous les verrous
+  J.nombresPartie = function (lettres, G) {
+    const n = new Set(J.NOMBRES_FIXES), gardes = J.classe(lettres, G);
+    gardes.forEach(x => n.add(x));
+    n.add(126 + gardes.reduce((a, b) => a + b, 0));
+    for (let g = 1; g <= G; g++) { const { v } = base(lettres, G, g); [v.td1.reponse, v.td2.reponse, v.td3.reponse, ...v.couleur.rgb].forEach(x => n.add(x)); }
+    return n;
+  };
+
+  // deux exemples choisis pour la partie (la clé finale peut valoir 250 ou 251) : le premier qui n'est aucun nombre de la partie
+  J.COULEURS_EXEMPLE = [[250, 160, 13], [245, 170, 13], [235, 165, 13]];
+  J.NEGATIFS_EXEMPLE = [-5, -3, -6];
+  J.exemples = function (lettres, G) {
+    const n = J.nombresPartie(lettres, G);
+    return { couleur: J.COULEURS_EXEMPLE.find(c => !c.some(x => n.has(x))), negatif: J.NEGATIFS_EXEMPLE.find(x => !n.has(x) && !n.has(x + 256)) };
+  };
+
+  J.groupe = function (lettres, G, g) {
+    const { r, ent, v } = base(lettres, G, g);
+    // la seconde photo légendée : une main permise qui n'est AUCUNE réponse numérique de la partie (R25) ; la main
+    // réservée en est toujours une
+    const nombres = J.nombresPartie(lettres, G), reponses = J.classe(lettres, G), nombre = reponses[g - 1], e1 = 1;
+    const libres = MAINS.filter(k => k <= 30 && k !== J.MAIN_EXEMPLE && !nombres.has(k));
     const e2 = libres[Math.floor(r() * libres.length)];
     v.mains = { exemples: [e1, e2], reponse: nombre, manche: ent(0, 2), angle: ent(-8, 8) };
     v.garde = { nombre, base: BASES_GARDE[(g - 1) % 3] };

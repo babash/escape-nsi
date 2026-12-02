@@ -99,6 +99,7 @@ REGLES = [
     ('cet écran ne le voit pas', NR + ['écran coupé, moins de 30 s'], RELIE, 'non relié : ni reçu ni présence pour cette étape'),
     ('compté par cet écran', NR + ['écran coupé, moins de 30 s'], RELIE, 'P1 : ce que cet écran a compté, quelle qu’en soit l’origine'),
     ('comptés par cet écran', NR + ['écran coupé, moins de 30 s'], RELIE, 'P1'), ('comptée par cet écran', NR + ['écran coupé, moins de 30 s'], RELIE, 'P1'),
+    ('ouvert sur les postes avant la coupure', ['coupure', 'écran coupé, moins de 30 s'], RELIE + ['sans'], 'le verrou a été ouvert quand cet écran était relié'),
     ('ouvert pour la classe', RELIE, NR + ['écran coupé, moins de 30 s'], 'P3 : relié, le verrou est ouvert sur les postes'),
     ('l’a ouvert', RELIE, NR + ['écran coupé, moins de 30 s'], 'relié : l’avancement vient de la présence des postes'),
     ('l’ont ouvert', RELIE, NR + ['écran coupé, moins de 30 s'], 'relié'),
