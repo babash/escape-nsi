@@ -24,6 +24,8 @@ Pendant la partie, ton écran montre où en est chaque groupe (par numéro, jama
 
 Tu veux d'abord essayer seul·e ? [L'écran de l'enseignant·e en mode démo](https://babash.github.io/escape-nsi/binaire/enseignant.html?demo) : la partie passe entre les onglets de ton navigateur (ouvre chaque groupe avec le lien `binaire/?s=CODE&g=1&demo`, `&g=2`…).
 
+**Avant la première classe**, sur les postes de la salle : le vrai lien en direct entre deux postes, l'écran de l'enseignant·e restant visible (un onglet caché est ralenti par le navigateur) ; la touche F12 (l'inspecteur sert au premier verrou) ; et le navigateur des postes, si ce n'est pas Chrome (le jeu a été essayé sous Chromium). Le détail : [binaire/LISEZMOI.md](binaire/LISEZMOI.md), « Avant la séance ».
+
 ## Ce qui fait la différence
 
 - **Toute la classe travaille** : des valeurs différentes pour chaque groupe ; trois verrous qui demandent le morceau de chaque groupe ; une clé finale qui additionne un nombre gardé par chaque groupe.
@@ -50,18 +52,19 @@ Le détail : [commun/LISEZMOI.md](commun/LISEZMOI.md), « Ce qui circule ».
 | `commun/` | **le socle commun**, réutilisable par les prochains jeux : lien en direct, postes et reprise, arbitre de la partie, écran de l'enseignant·e, échelle d'aide, répartition des morceaux, coffres chiffrés ; mode d'emploi : [commun/LISEZMOI.md](commun/LISEZMOI.md) |
 | `commun/site/` | copie locale des feuilles du site (repli si le site ne répond pas) et copie minimale des styles des TD en ligne |
 | `binaire/` | « Le Margouillat a parlé » ; `binaire/source/calculer.py` calcule toutes les valeurs et réponses |
-| `tests/` | les parties jouées dans Chromium (3 groupes, 8 groupes avec pannes, sans réseau), le jumeau du générateur et la règle R25 sur 1 500 codes |
+| `tests/` | les parties jouées dans Chromium (3 groupes, 8 groupes avec pannes, sans réseau, coupures du lien en cours de partie), l'inventaire des phrases de chaque écran et des états où chacune est vraie, le jumeau du générateur et la règle R25 sur 1 500 codes |
 
 **Essayer en local, en une commande** : `python3 lancer-en-local.py` à la racine, puis `http://localhost:8000/binaire/enseignant.html?demo` (et un onglet par groupe : `http://localhost:8000/binaire/?s=CODE&g=1&demo`).
 **Les tests** : `python3 -I -B tests/test_parcours.py --site CHEMIN_DU_SITE` (Playwright et Chromium ; aucune requête ne sort). Réécrire `binaire/donnees.js` (`python3 -I binaire/source/calculer.py`) demande la bibliothèque `cryptography`.
 
 ## Activer la publication (GitHub Pages), une seule fois
 
-Une fois la branche de travail publiée sur `main` par un Gardien :
+La branche `main` est celle que publie un Gardien. Pour mettre le jeu en ligne :
 
 1. Sur GitHub, ouvre le dépôt `babash/escape-nsi`, puis **Settings** (Paramètres) → **Pages**.
 2. **Source** : « Deploy from a branch ». **Branch** : `main`, dossier `/ (root)`. **Save**.
-3. Après une ou deux minutes, le site est en ligne à `https://babash.github.io/escape-nsi/` (le fichier `.nojekyll` est déjà là).
+3. Puis **Settings** → **General** → **Default branch** : le bouton aux deux flèches, choisis `main`, **Update**, et confirme.
+4. Après une ou deux minutes, `https://babash.github.io/escape-nsi/` montre l'accueil « Escape NSI », avec « Le Margouillat a parlé » et le bouton « Préparer une partie » (le fichier `.nojekyll` est déjà là).
 
 ## Contact
 
