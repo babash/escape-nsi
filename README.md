@@ -22,7 +22,7 @@ Pendant la partie, ton écran montre où en est chaque groupe (par numéro, jama
 
 **Tout est permis pendant le jeu** : calculatrice, convertisseurs en ligne, recherche. Les énigmes ne se réduisent pas à une conversion : il faut avoir l'idée et s'organiser.
 
-Tu veux d'abord essayer seul·e ? [L'écran de l'enseignant·e en mode démo](https://babash.github.io/escape-nsi/binaire/enseignant.html?demo) : la partie passe entre les onglets de ton navigateur (ouvre chaque groupe avec le lien `binaire/?s=CODE&g=1&demo`, `&g=2`…).
+Tu veux d'abord essayer seul·e ? [L'écran de l'enseignant·e en mode démo](https://babash.github.io/escape-nsi/binaire/enseignant.html?demo), ouvert dans sa propre fenêtre (le navigateur ralentit un onglet caché) : la partie passe entre les onglets de ton navigateur (ouvre chaque groupe avec le lien `binaire/?s=CODE&g=1&demo`, `&g=2`…).
 
 **Avant la première classe**, sur les postes de la salle : le vrai lien en direct entre deux postes, l'écran de l'enseignant·e restant visible (un onglet caché est ralenti par le navigateur) ; la touche F12 (l'inspecteur sert au premier verrou) ; et le navigateur des postes, si ce n'est pas Chrome (le jeu a été essayé sous Chromium). Le détail : [binaire/LISEZMOI.md](binaire/LISEZMOI.md), « Avant la séance ».
 

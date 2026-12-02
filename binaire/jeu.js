@@ -61,7 +61,9 @@
      - une main de 15 à 30 (pas 24) est RÉSERVÉE par partie : jamais une réponse, elle garantit une légende sûre. */
   J.NOMBRES_EXEMPLES = [1, 2, 13, 16, 20, 42, 55, 66, 124];
   const MAINS = []; for (let k = 6; k <= 31; k++) if (J.mainPermise(k)) MAINS.push(k);
-  const plage = (a, b) => { const l = []; for (let k = a; k <= b; k++) if (!MAINS.includes(k) && !J.NOMBRES_EXEMPLES.includes(k)) l.push(k); return l; };
+  // S9 : ni les octets hexadécimaux des exemples (6F 6B 21 au déluge, 4B dans un retour, 4A dans un indice, 3B de la ligne 9D3B)
+  J.OCTETS_EXEMPLES = [0x6F, 0x6B, 0x21, 0x4B, 0x4A, 0x3B];
+  const plage = (a, b) => { const l = []; for (let k = a; k <= b; k++) if (!MAINS.includes(k) && !J.NOMBRES_EXEMPLES.includes(k) && !J.OCTETS_EXEMPLES.includes(k)) l.push(k); return l; };
   const ROUGES = plage(0, 60), VERTS = plage(90, 140), BLEUS = plage(20, 90);
   // les nombres fixes que la classe trouve ou calcule : octets de la position (signés et non signés), la salle M1
   J.NOMBRES_FIXES = [-12, -93, -75, -76, 45, 14, 68, 53, 244, 163, 181, 180, 77, 49, 126];

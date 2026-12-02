@@ -496,10 +496,11 @@
   /* ── Verrou 2 : les mains ── */
   function mains(z) {
     // la main à lire n'est passée qu'au dessin : aucune fonction de ce verrou ne la garde (juger la recalcule)
-    const vm = V().mains, [e1, e2] = vm.exemples, manche = vm.manche, angle = vm.angle, base = P.g * 3;
-    const heure = (k) => '14:' + String(20 + (P.g * 7 + k * 3) % 39).padStart(2, '0') + ':' + String((P.g * 13 + k * 17) % 60).padStart(2, '0');
+    // S8 (R25) : le décor des photos ne porte aucun nombre (ni numéro de caméra, ni heure) : il ne peut pas montrer une réponse
+    const vm = V().mains, [e1, e2] = vm.exemples, manche = vm.manche, angle = vm.angle;
+    const heure = () => 'REC';
     const photo = (valeur, legende, k) => el('figure', { class: 'ex-photo ex-photo-main' },
-      D.main(valeur, { id: 'm' + k, manche, angle: k === 2 ? angle : -angle / 2, cam: base + k, heure: heure(k) }),
+      D.main(valeur, { id: 'm' + k, manche, angle: k === 2 ? angle : -angle / 2, cam: 'ABC'.charAt(k), heure: heure(k) }),
       el('figcaption', {}, el('span', { class: 'ap-vh' }, D.decrireMain(valeur) + ' '), el('b', {}, 'Légende : '), el('span', { class: 'ex-legende' }, legende)));
     z.append(msg('Mes caméras ont pris trois photos. Sur deux, le nombre est noté. La troisième, c’est ton verrou.', 'Un doigt levé compte. Un doigt baissé aussi.'));
     const galerie = el('div', { class: 'ex-galerie' }, photo(e1, String(e1), 0), photo(e2, String(e2), 1), photo(vm.reponse, '? (effacée)', 2));
@@ -624,7 +625,7 @@
       // I11 : l'indice 1 parle de ce que l'élève voit (plus d'octets que de cases), pas d'un accent invisible.
       // Les exemples (o, k, !, œ) ne sont pas dans le message, et aucun de leurs octets n'est celui d'un morceau : R25, R29.
       aides: [
-        'Relis la fresque : 41 = A, 42 = B. Et 43' + NB + '? Un octet, un caractère… presque : as-tu remarqué que tu as plus d’octets que de cases' + NB + '?' + (base === 'binaire' ? ' Tes octets sont en binaire : passe d’abord en hexadécimal, 4 bits par chiffre.' : ''),
+        'Relis la fresque : 41 = A, 42 = B. Et 4A' + NB + '? Un octet, un caractère… presque : as-tu remarqué que tu as plus d’octets que de cases' + NB + '?' + (base === 'binaire' ? ' Tes octets sont en binaire : passe d’abord en hexadécimal, 4 bits par chiffre.' : ''),
         'Cette correspondance a un nom : la table ASCII (de 00 à 7F). Cherche-la sur Internet, ou demande-la à un groupe. Un octet au-delà de 7F n’est pas dans la table ASCII : ce texte est en UTF-8, où une lettre accentuée tient sur deux octets.',
         'Un exemple, sur un autre message : <code>6F 6B 21</code> → o, k, ! → «' + NBSP + 'ok!' + NBSP + '» (en minuscules : une minuscule n’a pas le même octet que sa majuscule). Et en UTF-8, <code>C5 93</code> → «' + NBSP + 'œ' + NBSP + '» : deux octets, un seul caractère.',
       ],

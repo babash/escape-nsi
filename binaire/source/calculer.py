@@ -189,8 +189,11 @@ NOMBRES_EXEMPLES = [1, 2, 13, 16, 20, 42, 55, 66, 124]
 MAINS = [k for k in range(6, 32) if main_permise(k)]
 
 
+OCTETS_EXEMPLES = [0x6F, 0x6B, 0x21, 0x4B, 0x4A, 0x3B]    # S9 : les octets hexadécimaux des exemples
+
+
 def plage(a, b):
-    return [k for k in range(a, b + 1) if k not in MAINS and k not in NOMBRES_EXEMPLES]
+    return [k for k in range(a, b + 1) if k not in MAINS and k not in NOMBRES_EXEMPLES and k not in OCTETS_EXEMPLES]
 
 
 ROUGES, VERTS, BLEUS = plage(0, 60), plage(90, 140), plage(20, 90)
@@ -350,6 +353,7 @@ def verifier_r25(code, groupes):
     ex = exemples_partie(code, groupes)
     montres = NOMBRES_MONTRES | set(ex['couleur']) | {ex['negatif'], ex['negatif'] + 256}
     entre = [f'exemple {x}' for x in montres if x in tous]
+    entre += [f'couleur {c} = octet d\'exemple' for v in t['groupes_detail'] for c in v['couleur']['rgb'] if c in OCTETS_EXEMPLES]
     entre += [f'légende {v["mains"]["exemples"][1]} (groupe {g})' for g, v in enumerate(t['groupes_detail'], 1) if v['mains']['exemples'][1] in tous or v['mains']['exemples'][0] in tous]
     X, fautes = EXEMPLES, []
     D = t['groupes_detail']

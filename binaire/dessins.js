@@ -31,7 +31,7 @@
 
   /* ── Une main : 5 bits. Le pouce à DROITE de l'image : lue de gauche à droite (auriculaire → pouce),
      elle s'écrit comme un nombre binaire (poids 16, 8, 4, 2, 1). ── */
-  // valeur : 0 à 31 ; options : { manche: 0|1|2, angle: degrés, legende: texte, cam: numéro, heure: texte }
+  // valeur : 0 à 31 ; options : { manche: 0|1|2, angle: degrés, legende: texte, cam: lettre, heure: texte } ; S8 : aucun chiffre dans le décor
   D.main = function (valeur, o) {
     o = o || {};
     const levé = k => (valeur >> k) & 1;           // k : 0 pouce, 1 index, 2 majeur, 3 annulaire, 4 auriculaire
@@ -85,7 +85,7 @@
     else h += '<path d="M126 176 Q112 172 94 158 Q86 150 94 145 Q102 142 112 150 Q120 156 127 158"/><path d="M98 152 Q100 148 104 149" fill="none" stroke-width="1.2"/>';
     h += '</g>';
     // le bandeau de la caméra
-    h += '<g font-family="var(--td-signal, monospace)" font-size="15" fill="' + ENCRE + '"><text x="16" y="28">CAM ' + String(o.cam || 1).padStart(2, '0') + '</text><text x="164" y="28" text-anchor="end">' + (o.heure || '') + '</text></g>';
+    h += '<g font-family="var(--td-signal, monospace)" font-size="15" fill="' + ENCRE + '"><text x="16" y="28">CAM ' + (o.cam || 'A') + '</text><text x="164" y="28" text-anchor="end">' + (o.heure || '') + '</text></g>';
     svg.innerHTML = h;
     return svg;
   };

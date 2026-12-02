@@ -198,7 +198,9 @@ def soumettre(pa, page):
 CORPUS = []
 NOTER_JS = r"""() => [...document.querySelectorAll('.ex-indice, .ex-retour, .td-aide:not([hidden]), .td-retour-zone, .ex-legende')].map(e => ({
   ou: (document.querySelector('#ex-scene h1') || {}).textContent || 'TD', genre: e.className, texte: e.innerText,
-  codes: [...e.querySelectorAll('code')].map(c => c.textContent) }))"""
+  codes: [...e.querySelectorAll('code')].map(c => c.textContent) })).concat(
+  // S8 : le décor des photos (caméra, heure) est lu aussi
+  [...document.querySelectorAll('.ex-photo-main svg text')].map(t => ({ ou: (document.querySelector('#ex-scene h1') || {}).textContent || 'TD', genre: 'decor', texte: t.textContent, codes: [] })))"""
 
 
 def noter(page):
@@ -226,7 +228,7 @@ def r29(table, quoi):
         vus.add(cle)
         t = n['texte'].replace('\u202f', '').replace('\u00a0', ' ').replace('\u2212', '-')
         # la fresque assemblée (« 41 = A, 42 = B ») est l'indice du jeu, montré à toute la classe : pas un exemple
-        t_sans = re.sub(r'41 = A, 42 = B\. Et 43 ?\?', '', t)
+        t_sans = re.sub(r'41 = A, 42 = B\. Et 4A ?\?', '', t)
         for c in n['codes']:
             for tok in re.split(r'[\s,()]+', c.strip().upper()):
                 if re.fullmatch(r'[0-9A-F]{2}', tok) and tok in octets and not (n['ou'] == 'La couleur'):
@@ -279,7 +281,7 @@ def r29(table, quoi):
     for n in sans_code:
         t = sans_code[n].replace('\u202f', '').replace('\u00a0', ' ').replace('\u2212', '-')
         t = re.sub(r'(\d) (\d{3})\b', r'\1\2', t)
-        t = re.sub(r'41 = A, 42 = B\. Et 43 ?\?', '', t)
+        t = re.sub(r'41 = A, 42 = B\. Et 4A ?\?', '', t)
         t = re.sub(r'= \d+ × 16 \+ \d+', '=', t)
         t = re.sub(r'[A-F] vaut \d+', '', t)
         t = re.sub(r'indice \d+ sur \d+', '', t, flags=re.I)
@@ -287,6 +289,8 @@ def r29(table, quoi):
         t = re.sub(r'\b\d+ (bits?|doigts?)\b', '', t)
         # les comptes d'un retour sur l'essai du groupe lui-même (lignes, pixels, cases) et la plage « de 0 à 255 »
         t = re.sub(r'ligne \d+|\d+ pixels?|\d+ cases?|Parmi elles, \d+|de 0 à 255', '', t)
+        # S6 : les constantes du format (« 6 chiffres », « (0 à 9, A à F) »)
+        t = re.sub(r'\b\d+ chiffres?\b|0 à 9, A à F', '', t)
         t = re.sub(r'\b[0-9A-F]*[A-F][0-9A-F]*\b|\b[01]{4,}\b|#[0-9A-F]{6}|\b[0-9A-F]{2}(?= [0-9A-F]{2}\b)|(?<=[0-9A-F]{2} )[0-9A-F]{2}\b', '', t)
         for x in re.findall(r'-?\d+(?:,\d+)?', t):
             v = float(x.replace(',', '.'))
@@ -294,6 +298,19 @@ def r29(table, quoi):
             if v not in constantes and v in tous:
                 fautes.append(f'{n[0]} : le nombre {x} est une réponse de la partie')
                 print('     R29, texte :', repr(t[:300]))  # pour relire la phrase en cause
+    # S9 : un octet hexadécimal d'exemple n'est jamais une composante de couleur d'un groupe, écrite en hexadécimal
+    couleurs_hex = {f'{c:02X}' for v in table['groupes_detail'] for c in v['couleur']['rgb']}
+    for x in CORPUS:
+        if x['ou'] == 'La couleur':
+            continue                    # l'exemple de couleur, lui, est choisi hors des composantes (calculer.py)
+        for c in x['codes']:
+            for tok in re.findall(r'\b[0-9A-F]{2}\b', c.upper()):
+                if tok in couleurs_hex and len(c.split()) > 0 and not re.fullmatch(r'[01]+', c.strip()):
+                    fautes.append(f'{x["ou"]} : l\u2019octet {tok} est une composante de couleur d\u2019un groupe')
+        for tok in re.findall(r'\b([0-9A-F]{2}) donne', x['texte']):
+            if tok in couleurs_hex:
+                fautes.append(f'{x["ou"]} : l\u2019octet {tok} (retour) est une composante de couleur d\u2019un groupe')
+    ok(any(x['genre'] == 'decor' for x in CORPUS), 'R29 : le décor des photos est lu (S8)')
     ok(not fautes, f'R29 ({quoi}) : {len(vus)} textes affichés lus octet par octet, composante par composante : aucun n\u2019est la réponse d\u2019un groupe {sorted(set(fautes))[:4] or ""}')
 
 

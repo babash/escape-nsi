@@ -124,7 +124,7 @@
       const url = opt.lienPoste(code, reglages.mode);
       const enDirect = reglages.mode !== 'sans';
       const etatLien = reglages.mode === 'sans' ? 'Sans réseau entre les postes : tu valides les étapes à la main (reçus dictés par les groupes) et tu donnes les codes de passage.'
-        : reglages.mode === 'demo' ? 'Mode démo : la partie passe entre les onglets de ce navigateur.'
+        : reglages.mode === 'demo' ? 'Mode démo : la partie passe entre les onglets de ce navigateur. Garde cet écran dans sa propre fenêtre : le navigateur ralentit un onglet caché.'
         : connexion === 'connecte' ? 'En direct : les postes se relient à cet écran. Rien n’est enregistré en ligne.'
         : connexion === 'connexion' ? 'Connexion au lien en direct…' : 'Pas de lien en direct (réseau ou service injoignable) : un poste sans nouvelles de cet écran depuis 30 secondes passe en « sans réseau ». Tape les reçus que les groupes te dictent et donne les codes de passage.';
 
